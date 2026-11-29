@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import type { Spot } from '@ham2k/extension-sdk'
+import { isBeaconTransmission } from '../beacons.ts'
 import type { Continent } from '../data/continents.ts'
 import { isValidReceiver, receiverLocation } from '../data/parser.ts'
 import { type Coordinates, distanceKm, isValidCall, normalizeCall } from '../model.ts'
@@ -34,21 +35,22 @@ export function parseReports(rows: readonly unknown[], source: string, now: numb
   const spots: Spot[] = []
   for (const row of rows) {
     const raw = record(row)
+    const mode = raw.mode
     if (
       typeof raw.callsign !== 'string' ||
-      !['CW', 'RTTY', 'FT8', 'FT4'].includes(String(raw.mode))
+      typeof mode !== 'string' ||
+      !['CW', 'RTTY', 'FT8', 'FT4'].includes(mode)
     )
       continue
     const call = normalizeCall(raw.callsign)
     const freq = raw.frequency
-    const band =
-      typeof freq === 'number' && Number.isFinite(freq)
-        ? bands.find(({ low, high }) => freq >= low && freq <= high)
-        : undefined
+    if (typeof freq !== 'number' || !Number.isFinite(freq)) continue
+    const band = bands.find(({ low, high }) => freq >= low && freq <= high)
     const time = typeof raw.timestamp === 'string' ? Date.parse(raw.timestamp) : NaN
     if (
       !isValidCall(call) ||
       !band ||
+      isBeaconTransmission(call, freq, mode) ||
       !Number.isFinite(time) ||
       time > now ||
       time < now - maxAgeMs
@@ -63,9 +65,9 @@ export function parseReports(rows: readonly unknown[], source: string, now: numb
     if (typeof raw.wpm === 'number' && Number.isFinite(raw.wpm)) sourceInfo.wpm = raw.wpm
     spots.push({
       their: { call },
-      freq: freq as number,
+      freq,
       band: band.name,
-      mode: String(raw.mode),
+      mode,
       // HALO-741: HaLo merges nearby spots with identical references, including
       // empty lists. A stable full-call reference keeps different RBN stations
       // separate without changing identity on every receiver report or refresh.

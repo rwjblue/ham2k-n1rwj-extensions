@@ -143,6 +143,26 @@ function fixture(settings: Record<string, JSONValue> = {}) {
 
 afterEach(() => vi.useRealTimers())
 
+it('excludes propagation beacons from the initial board and subsequent live updates', async () => {
+  const s = fixture()
+  const beacon = s.report({ call: 'CS3B', frequencyKhz: 14100.1, beacon: true })
+  s.update({
+    state: 'connected',
+    reports: [beacon, s.report()],
+    lastSpotsReportAt: { CW: start },
+  })
+  expect((await s.fetchBoard()).map(({ their }) => their.call)).toEqual(['W1AW', 'K1ABC'])
+
+  s.update({
+    reports: [beacon, s.report({ call: 'CS3B', frequencyKhz: 14025 })],
+  })
+  await vi.advanceTimersByTimeAsync(300)
+  expect(s.publishSpots.mock.lastCall?.[0].map(({ their, freq }) => [their.call, freq])).toEqual([
+    ['CS3B', 14025],
+    ['K1ABC', 14030],
+  ])
+})
+
 it('labels unknown live CW speed under a speed filter and still prefers the cluster', async () => {
   const s = fixture()
   s.fetch.mockResolvedValueOnce({

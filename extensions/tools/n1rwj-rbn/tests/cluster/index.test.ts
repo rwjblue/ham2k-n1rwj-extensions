@@ -186,6 +186,27 @@ describe('cluster reports', () => {
     })
   })
 
+  it('keeps beacon reports in reception history without refreshing the live Spots feed', async () => {
+    const { cluster } = setup()
+    cluster.renew('map', 60_000, 'CS3B')
+    cluster.renew('spots', 60_000)
+    await tick()
+    await cluster.hook.onLines(
+      {
+        lines: [
+          { seq: 13, at: NOW, text: 'DX de G0LUJ-#: 14100.1 CS3B CW 18 dB 20 WPM NCDXF B 1710Z' },
+        ],
+      },
+      { online: true },
+    )
+    expect(cluster.getSnapshot('CS3B')).toMatchObject({
+      lastReportAt: { CW: NOW, all: NOW },
+      lastSpotsReportAt: {},
+      reports: [{ call: 'CS3B', beacon: true }],
+    })
+    expect(cluster.getStatus().lastSpotsReportAt).toEqual({})
+  })
+
   it('keeps a board spot through a contest-sized burst and preserves a watched call at the cap', async () => {
     const { cluster } = setup()
     const cwKey = spotKey('WI3W', '40m', 'CW')

@@ -254,6 +254,7 @@ export function createRbnSpots(options: Options) {
   function* clusterSpots(view: BoardView, reports: Iterable<RbnReport>): Iterable<Spot> {
     for (const report of reports) {
       if (
+        report.beacon ||
         !spotBands.has(report.band) ||
         (view.preferences.mode !== 'all' && view.preferences.mode !== report.mode)
       )

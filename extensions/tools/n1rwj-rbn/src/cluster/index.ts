@@ -326,6 +326,7 @@ export function createRbnCluster(host: ClusterHost, now = Date.now): RbnCluster 
           report.timeMs,
           report.snrDb,
           report.wpm,
+          report.beacon,
         ].join('|')
         if (reports.has(key)) continue
         const evicted = retain(reports, key, report, maxReportsPerMode[report.mode])
@@ -339,7 +340,9 @@ export function createRbnCluster(host: ClusterHost, now = Date.now): RbnCluster 
         if (callReports?.has(key)) continue
         if (callReports) retain(callReports, key, report, maxReportsPerCall)
         noteReceipt(lastReportAt, report.mode, line.at)
-        if (spotsBands.has(report.band)) noteReceipt(lastSpotsReportAt, report.mode, line.at)
+        if (!report.beacon && spotsBands.has(report.band)) {
+          noteReceipt(lastSpotsReportAt, report.mode, line.at)
+        }
       }
       if (changedKeys.size) notify({ keys: changedKeys })
       else if (clockRewound) notify()

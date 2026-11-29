@@ -69,6 +69,15 @@ describe('RBN skimmer lines', () => {
   })
 
   it.each([
+    'DX de G0LUJ-#: 14100.1 CS3B CW 18 dB 20 WPM NCDXF B 0000Z',
+    'DX de W1NT-6-#: 28297.0 NS9RC CW 4 dB 13 WPM BEACON 0000Z',
+    'DX de W3OA-#: 28297.0 NS9RC 4 dB 13 WPM BEACON 0000Z',
+    'DX de W3OA-#: 14100.1 CS3B CW 18 dB 20 WPM 0000Z',
+  ])('retains beacon reception with its classification in %s', (text) => {
+    expect(parseClusterReport(line(text))).toMatchObject({ mode: 'CW', beacon: true })
+  })
+
+  it.each([
     ['2358', 'Q:2+'],
     ['2355', 'Q:5*+'],
   ])('keeps grouped CW stamped %sZ with %s and preserves its report time', (utc, quality) => {
@@ -89,6 +98,8 @@ describe('RBN skimmer lines', () => {
     'DX de W1NT-#: 7002.5 WI3W 22dB FN20 0000Z CW',
     'DX de W1NT-#: 7002.5 WI3W CW 22dB FT8 0000Z',
     'DX de W1NT-#: 7002.5 WI3W PSK31 22dB CW 0000Z',
+    'DX de G0LUJ-#: 14100.1 CS3B DXF 18dB 0000Z',
+    'DX de W1NT-6-#: 28297.0 NS9RC BCN 4dB 0000Z',
     'DX de W1NT-#: 7002.5 WI3W 22dB 25 WPM CQ FT8 0000Z',
     'DX de W1NT-#: 7002.5 WI3W CW 22dB FN20',
     'DX de W1NT-#: 7002.5 WI3W CW 22dB FN20 2358Z',

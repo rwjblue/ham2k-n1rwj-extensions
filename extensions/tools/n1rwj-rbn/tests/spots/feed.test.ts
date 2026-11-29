@@ -62,6 +62,32 @@ test('labels native Spots with signed SNR and keeps a label when SNR is missing'
   )
 })
 
+test('excludes only recognizable beacon transmissions from Vail Spots', () => {
+  const reports = parseReports(
+    [
+      row({ callsign: ' cs3b ', frequency: 14100.1 }),
+      row({ callsign: 'VE8AT', frequency: 18110 }),
+      row({ callsign: 'KH6RS', frequency: 21150.5 }),
+      row({ callsign: 'W6WX', frequency: 24929.5 }),
+      row({ callsign: '4U1UN', frequency: 28200 }),
+      row({ callsign: 'K1ABC/B', frequency: 28299 }),
+      row({ callsign: 'W6WX', frequency: 14030 }),
+      row({ callsign: 'K1ABC', frequency: 14100 }),
+      row({ callsign: 'CS3B', frequency: 14100, mode: 'FT8' }),
+    ],
+    'n1rwj-rbn',
+    at,
+  )
+  assert.deepEqual(
+    reports.map(({ their, freq, mode }) => [their.call, freq, mode]),
+    [
+      ['W6WX', 14030, 'CW'],
+      ['K1ABC', 14100, 'CW'],
+      ['CS3B', 14100, 'FT8'],
+    ],
+  )
+})
+
 test('keeps the newest frequency for each full callsign and band, preserving other bands', () => {
   const reports = parseReports(
     [

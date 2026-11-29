@@ -13,6 +13,7 @@ export interface RbnReport {
   frequencyKhz: number
   band: string
   mode: string
+  beacon?: true
   snrDb: number | null
   wpm: number | null
   timeMs: number

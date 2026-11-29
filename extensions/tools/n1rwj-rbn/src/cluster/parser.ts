@@ -1,5 +1,6 @@
 import type { ClusterLine } from '@ham2k/extension-sdk'
 import { bandForExactFrequencyInMHz } from '@ham2k/lib-operation-data'
+import { isBeaconTransmission } from '../beacons.ts'
 import { isValidReceiver } from '../data/parser.ts'
 import { isValidCall, type RbnReport } from '../model.ts'
 import { clusterAnnouncementPattern, spotTime } from '../vendor/cluster-spots.mjs'
@@ -13,6 +14,7 @@ export const clusterSkimmerLines = /^[\x00-\x20\x7f]*DX[ \t]+de[ \t]+[^\s:]+-#:/
 const controlCharacters = /[\x00-\x1f\x7f]/g
 const minuteMs = 60_000
 const qualiteeMarker = /(?:^| )Q:[1-9]\*?\+?(?= |$)/
+const beaconMarker = /(?:^| )(?:BEACON|NCDXF)(?= |$)/
 const modes: Record<string, ClusterRbnMode> = {
   CW: 'CW',
   RTT: 'RTTY',
@@ -83,6 +85,7 @@ export function parseClusterReport(line: ClusterLine): ClusterRbnReport | null {
   // selected report's original UTC minute. Ordinary reports get one minute bucket.
   const maxAgeMinutes = mode === 'CW' && qualiteeMarker.test(measurements) ? 5 : 1
   if (ageMinutes > maxAgeMinutes) return null
+  const beacon = beaconMarker.test(measurements) || isBeaconTransmission(call, frequencyKhz, mode)
   return {
     id: `cluster:${String(line.seq).padStart(16, '0')}`,
     call,
@@ -90,6 +93,7 @@ export function parseClusterReport(line: ClusterLine): ClusterRbnReport | null {
     frequencyKhz,
     band,
     mode,
+    ...(beacon ? { beacon: true } : {}),
     snrDb: measurement(measurements.match(/(?:^| )([+-]?\d+) *DB(?= |$)/), -100, 150),
     wpm: mode === 'CW' ? wpm : null,
     timeMs,
