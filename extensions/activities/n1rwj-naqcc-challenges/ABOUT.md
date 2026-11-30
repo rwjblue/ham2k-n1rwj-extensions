@@ -5,8 +5,10 @@ operations when your recorded transmit power is above 0 W and at most 5 W.
 Missing characters stand out in each phrase, and the countdown shows how
 much time is left in the UTC challenge month. Select a phrase for its
 character counts, or select a tile on the month-wide board to see which
-phrases need it. **View worksheet** gives you a copyable report for
-completed phrases.
+phrases need it. Once you complete a phrase, **Get submission text** previews
+your submission email over the board. Choose **Open email draft** to continue
+in your mail app or **Done** to return to the board. To copy the report
+manually, choose **Copy submission text** in the panel menu.
 
 In an operation, NAQCC notes on fresh CW spots show which missing characters
 a qualifying contact could add. The best candidates appear in **Picks**.

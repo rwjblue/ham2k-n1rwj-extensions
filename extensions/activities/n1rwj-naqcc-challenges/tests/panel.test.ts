@@ -8,6 +8,7 @@ import type {
   PanelEnvironment,
   PanelRenderArgs,
   PanelSceneEvent,
+  ResultMessage,
 } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
 import { CHALLENGES, challengeCountdown } from '../src/challenges.ts'
@@ -136,6 +137,13 @@ function worksheetLog() {
     portable: ['K1TWO', 'K1SIL', 'K1ENT'].map((call) => contact(call)),
     'at-home': ['K1PER', 'K1IOD', 'K1S'].map((call) => contact(call)),
   })
+}
+
+function panelSource(call = 'N0DEV') {
+  return {
+    operatorCall: async () => call,
+    showMessage: vi.fn<(message: ResultMessage) => Promise<void>>(async () => {}),
+  }
 }
 
 it('selects contacts across operations by UTC timestamp, operator, power, mode and contest evidence', async () => {
@@ -278,8 +286,8 @@ it('rereads the log after an edit that arrives during an older read', async () =
   expect(ctx.getQsos).toHaveBeenCalledTimes(2)
 })
 
-it('shows a Home panel with a pooled monthly worksheet and per-character calls', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+it('offers a monthly submission and keeps its manual copy view selectable', async () => {
+  const panel = createPanel(panelSource())
   const ctx = worksheetLog()
 
   await expect(panel.getPanels({}, ctx)).resolves.toEqual([
@@ -289,24 +297,103 @@ it('shows a Home panel with a pooled monthly worksheet and per-character calls',
   expect(progress).toMatchObject({
     kind: 'markdown',
     content: expect.stringContaining('1 / 4 phrases complete'),
-    menu: expect.arrayContaining([{ label: 'View worksheet', event: 'worksheet' }]),
+    menu: expect.arrayContaining([
+      { label: 'Get submission text', event: 'worksheet' },
+      { label: 'Copy submission text', event: 'copy-submission' },
+    ]),
   })
+  if (progress.kind !== 'markdown') throw new Error('Expected the text fallback')
+  expect(progress.content).toContain('Choose **Get submission text** in the panel menu')
 
-  const report = await panel.render({ ...home, config: { view: 'worksheet' } }, ctx)
+  const copy = await panel.onEvent?.(
+    { ...home, event: activation('menu', 1, 'copy-submission') },
+    ctx,
+  )
+  expect(copy).toEqual({ values: {}, config: { view: 'worksheet' } })
+  const report = await panel.render({ ...home, config: { ...copy?.config } }, ctx)
   expect(report.kind).toBe('markdown')
   if (report.kind !== 'markdown') throw new Error('Expected a worksheet')
-  expect(report.content).toContain('N0DEV NAQCC November 2026 Challenge')
-  const line = report.content.split('\n').find((value) => value.startsWith('TWOSILENTPERIODS - '))
-  expect(line?.split(' - ')[1].split(' ')).toHaveLength('TWOSILENTPERIODS'.length)
-  expect(report.content).not.toContain('REDANDGREENSECTORS - ')
+  expect(report.content).toMatch(/^# Copy submission text\n/)
+  expect(report.content).toContain('**Back to progress** in the panel menu')
+  expect(report.content).toContain('| **To** | `charlie.wilber@gmail.com` |')
+  expect(report.content).toContain('1 of 4 phrases complete')
+  expect(report.content).toContain('Due 2026-12-10 at 24:00 UTC')
+  expect(report.content).toContain(`[Monthly submission instructions](${november.source})`)
+  expect(report.content).toContain('[Open email draft](mailto:')
+  expect(report.content).toContain('| **Subject** | N0DEV NAQCC November 2026 Challenge |')
+  expect(report.content).toContain('**Body**\n\n**TWOSILENTPERIODS** `- ')
+  const calls = /\*\*TWOSILENTPERIODS\*\* `- ([^`]+)`/.exec(report.content)?.[1]
+  expect(calls?.split(' ')).toHaveLength('TWOSILENTPERIODS'.length)
+  expect(report.content).not.toContain('**REDANDGREENSECTORS**')
   expect(ctx.listOperations).toHaveBeenCalledOnce()
 
   await panel.render({ ...home, reason: 'qsoLogged' }, ctx)
   expect(ctx.listOperations).toHaveBeenCalledTimes(2)
 })
 
+it('prefills the dialog draft from the same text shown in the manual copy view', async () => {
+  const source = panelSource('N0DEV/P')
+  const panel = createPanel(source)
+  const calls = ['TWOSILENTPERIODS', 'REDANDGREENSECTORS'].flatMap((phrase, index) =>
+    [...phrase].map((character, slot) =>
+      contact(`K${index + 4}X${String.fromCharCode(65 + slot)}${character}/P`),
+    ),
+  )
+  const ctx = mockLog([operation('home')], { home: calls })
+  await panel.onEvent?.({ ...nativeHome, event: activation('worksheet', 1) }, ctx)
+  const dialog = source.showMessage.mock.calls[0]?.[0]
+  expect(dialog).toMatchObject({ presentation: 'dialog', title: 'NAQCC submission email' })
+  const report = await panel.render({ ...nativeHome, config: { view: 'worksheet' } }, ctx)
+  if (report.kind !== 'markdown') throw new Error('Expected a worksheet')
+  const subject = /^\| \*\*Subject\*\* \| ([^|]+) \|$/m.exec(report.content)?.[1]
+  expect(subject).toBe('N0DEV/P NAQCC November 2026 Challenge')
+  const preview = /\*\*Body\*\*\n\n([\s\S]+?)\n\n/.exec(report.content)?.[1]
+  expect(dialog?.text).toContain(preview)
+  const lines = preview?.split('\\\n').map((line) => line.replace(/\*\*|`/g, ''))
+  expect(lines).toEqual([
+    expect.stringMatching(/^TWOSILENTPERIODS - /),
+    expect.stringMatching(/^REDANDGREENSECTORS - /),
+  ])
+  expect(lines?.join('\n')).toContain('/P')
+  const action = dialog?.actions?.[0]
+  if (action?.type !== 'link') throw new Error('Expected the email draft action')
+  const href = action.url
+  expect(report.content).toContain(`[Open email draft](${href})`)
+  expect(href).toContain('%0D%0A')
+  expect(href).toContain('%2F')
+  const draft = new URL(href)
+  expect(draft.pathname).toBe('charlie.wilber@gmail.com')
+  expect(draft.searchParams.get('subject')).toBe(subject)
+  expect(draft.searchParams.get('body')).toBe(lines?.join('\r\n'))
+})
+
+it('keeps the full draft available when it exceeds the modal action URL budget', async () => {
+  const source = panelSource()
+  const panel = createPanel(source)
+  const phrases = november.phrases.map((phrase) => phrase.replace(/ /g, ''))
+  const contacts = phrases.flatMap((phrase, index) =>
+    [...phrase].map((character, slot) =>
+      contact(`K${index + 4}X${slot.toString(36).toUpperCase()}${character}LONG/P`),
+    ),
+  )
+  const ctx = mockLog([operation('home')], { home: contacts })
+
+  await panel.onEvent?.({ ...nativeHome, event: activation('worksheet', 1) }, ctx)
+  const dialog = source.showMessage.mock.calls[0]?.[0]
+  expect(dialog?.actions).toEqual([])
+  expect(dialog?.text).toContain('**Copy submission text**')
+
+  const copyPage = await panel.render({ ...home, config: { view: 'worksheet' } }, ctx)
+  if (copyPage.kind !== 'markdown') throw new Error('Expected the manual copy view')
+  const link = /\[Open email draft\]\((mailto:[^)]+)\)/.exec(copyPage.content)?.[1]
+  if (!link) throw new Error('Expected the full draft in the manual copy view')
+  expect(link.length).toBeGreaterThan(1024)
+  const lines = new URL(link).searchParams.get('body')?.split('\r\n')
+  expect(lines?.map((line) => line.split(' - ')[0])).toEqual(phrases)
+})
+
 it('shows the countdown and missing glyphs on the text fallback and marks past months ended', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const panel = createPanel(panelSource())
   const ctx = worksheetLog()
   const renderAt = (nowMillis: number) =>
     panel.render(
@@ -329,7 +416,7 @@ it('shows the countdown and missing glyphs on the text fallback and marks past m
 })
 
 it('round-trips native phrase and character selections through the placement config', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const panel = createPanel(panelSource())
   const ctx = worksheetLog()
   await expect(panel.getPanels({}, ctx)).resolves.toEqual([
     expect.objectContaining({ config: expect.arrayContaining(['view', 'progress']) }),
@@ -385,33 +472,40 @@ it('round-trips native phrase and character selections through the placement con
   expect(ctx.listOperations).toHaveBeenCalledOnce()
 })
 
-it('opens the Markdown worksheet from the native scene and retains menu navigation', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+it('opens the native dialog without changing the progress board or its selection', async () => {
+  const source = panelSource()
+  const panel = createPanel(source)
   const ctx = worksheetLog()
-  const progress = await panel.render(nativeHome, ctx)
+  const board = {
+    ...nativeHome,
+    config: { progress: { month: november.month, expandedPhrase: 0, selectedCharacter: '1' } },
+  }
+  const progress = await panel.render(board, ctx)
   expect(sceneControl(progress, 'worksheet')).toMatchObject({ event: 'worksheet' })
   expect(progress.menu).toEqual(
     expect.arrayContaining([
       { label: 'Challenge settings', settings: true },
       { label: 'Refresh local log', event: 'refresh' },
       { label: 'Review log coverage', event: 'review' },
-      { label: 'View worksheet', event: 'worksheet' },
+      { label: 'Get submission text', event: 'worksheet' },
     ]),
   )
 
-  const worksheet = await panel.onEvent?.({ ...nativeHome, event: activation('worksheet', 1) }, ctx)
-  expect(worksheet).toEqual({ values: {}, config: { view: 'worksheet' } })
-  const worksheetArgs = { ...nativeHome, config: { ...worksheet?.config } }
-  await expect(panel.render(worksheetArgs, ctx)).resolves.toMatchObject({
-    kind: 'markdown',
-    content: expect.stringContaining('N0DEV NAQCC November 2026 Challenge'),
-    menu: expect.arrayContaining([{ label: 'Show progress', event: 'progress' }]),
-  })
-
-  const review = await panel.onEvent?.(
-    { ...worksheetArgs, event: activation('menu', 2, 'review') },
-    ctx,
+  const worksheet = await panel.onEvent?.({ ...board, event: activation('worksheet', 1) }, ctx)
+  expect(worksheet).toEqual({ values: {} })
+  expect(source.showMessage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      presentation: 'dialog',
+      text: expect.stringContaining('N0DEV NAQCC'),
+    }),
   )
+  await expect(panel.render(board, ctx)).resolves.toEqual(progress)
+  await expect(
+    panel.onEvent?.({ ...home, event: activation('menu', 2, 'worksheet') }, ctx),
+  ).resolves.toEqual({ values: {} })
+  expect(source.showMessage).toHaveBeenCalledTimes(2)
+
+  const review = await panel.onEvent?.({ ...board, event: activation('menu', 3, 'review') }, ctx)
   expect(review).toEqual({ values: {}, config: { view: 'review' } })
   const reviewArgs = { ...nativeHome, config: { ...review?.config } }
   await expect(panel.render(reviewArgs, ctx)).resolves.toMatchObject({
@@ -420,7 +514,7 @@ it('opens the Markdown worksheet from the native scene and retains menu navigati
   })
 
   const showProgress = await panel.onEvent?.(
-    { ...reviewArgs, event: activation('menu', 3, 'progress') },
+    { ...reviewArgs, event: activation('menu', 4, 'progress') },
     ctx,
   )
   expect(showProgress).toEqual({ values: {}, config: { view: 'progress' } })
@@ -429,14 +523,14 @@ it('opens the Markdown worksheet from the native scene and retains menu navigati
   expect(ctx.listOperations).toHaveBeenCalledOnce()
 
   await expect(
-    panel.onEvent?.({ ...progressArgs, event: activation('menu', 4, 'refresh') }, ctx),
+    panel.onEvent?.({ ...progressArgs, event: activation('menu', 5, 'refresh') }, ctx),
   ).resolves.toEqual({ values: {} })
   await panel.render(progressArgs, ctx)
   expect(ctx.listOperations).toHaveBeenCalledTimes(2)
 })
 
 it('ignores invalid scene events and resets a stale edition selection', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const panel = createPanel(panelSource())
   const ctx = worksheetLog()
   const args = {
     ...nativeHome,
@@ -474,7 +568,7 @@ it('ignores invalid scene events and resets a stale edition selection', async ()
 })
 
 it('lists upcoming phrases without reading operations and gives unsupported builds a clear state', async () => {
-  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const panel = createPanel(panelSource())
   const ctx = mockLog([], {})
   const upcoming = await panel.render({ ...home, config: { month: '2026-12' } }, ctx)
   expect(upcoming).toMatchObject({

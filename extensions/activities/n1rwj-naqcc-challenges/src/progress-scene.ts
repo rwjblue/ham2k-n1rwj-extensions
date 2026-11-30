@@ -30,6 +30,7 @@ type PhraseGlyph = ReturnType<typeof phraseGlyphs>[number]
 const MAX_DIMENSION = 8192
 const MAX_LAYERS = 512
 const MAX_CONTROLS = 256
+export const SUBMISSION_ACTION = 'Get submission text'
 
 function tint(surface: string, ink: string, amount: number): string {
   const base = Number.parseInt(surface.slice(1), 16)
@@ -367,6 +368,23 @@ export function createProgressScene({
       nativeText('progress-label', `${scoreValue} ${scoreLabel}`, 'body', left, y + 5, usable) + 5
   }
 
+  if (completed) {
+    const widthWithIcon = Math.max(180, textWidth(SUBMISSION_ACTION, typography.body) + 86)
+    const buttonWidth = Math.min(widthWithIcon, usable)
+    const buttonHeight = Math.max(44, labelHeight + 18)
+    y += 8
+    controls.push({
+      id: 'worksheet',
+      kind: 'nativeButton',
+      event: 'worksheet',
+      label: SUBMISSION_ACTION,
+      icon: usable >= widthWithIcon ? 'file-document-outline' : undefined,
+      variant: 'filled',
+      ...rect(splitHeader ? left + usable - buttonWidth : left, y, buttonWidth, buttonHeight),
+    })
+    y += buttonHeight
+  }
+
   for (const [index, note] of coverageNotes.entries()) {
     y += nativeText(`coverage:${index}`, note, 'label', left, y + 7, usable) + 7
   }
@@ -527,35 +545,7 @@ export function createProgressScene({
   y += 9
   const stations = `${score.stationCount} qualifying ${score.stationCount === 1 ? 'station' : 'stations'}`
   const operations = `${operationCount} ${operationCount === 1 ? 'operation' : 'operations'} read`
-  const footer = `${stations} · ${operations}`
-  const worksheet = 'View worksheet'
-  const buttonWidth = Math.max(180, textWidth(worksheet, typography.body) + 86)
-  const buttonHeight = Math.max(44, labelHeight + 18)
-  const splitFooter =
-    completed > 0 && usable >= textWidth(footer, typography.label) + buttonWidth + 16
-  const footerTop = y
-  y += nativeText(
-    'log-counts',
-    footer,
-    'label',
-    left,
-    y,
-    splitFooter ? usable - buttonWidth - 16 : usable,
-  )
-  if (completed) {
-    const x = splitFooter ? left + usable - buttonWidth : left
-    const top = splitFooter ? footerTop : y + 5
-    controls.push({
-      id: 'worksheet',
-      kind: 'nativeButton',
-      event: 'worksheet',
-      label: worksheet,
-      icon: usable >= buttonWidth ? 'file-document-outline' : undefined,
-      variant: 'outlined',
-      ...rect(x, top, Math.min(buttonWidth, usable), buttonHeight),
-    })
-    y = top + buttonHeight
-  }
+  y += nativeText('log-counts', `${stations} · ${operations}`, 'label', left, y, usable)
 
   const sceneHeight = Math.max(height, y + padding + safeInsets.bottom)
   if (

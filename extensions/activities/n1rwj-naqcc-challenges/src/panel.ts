@@ -6,6 +6,7 @@ import type {
   PanelHook,
   PanelRenderArgs,
   PanelSceneEventResult,
+  ResultMessage,
 } from '@ham2k/extension-sdk'
 import {
   type AlphabetChallenge,
@@ -15,11 +16,13 @@ import {
   GENERAL_RULES,
 } from './challenges.ts'
 import { callText, createChallengeHistory, operatorIdentity } from './log.ts'
-import { createProgressScene } from './progress-scene.ts'
+import { createProgressScene, SUBMISSION_ACTION } from './progress-scene.ts'
 import { type AlphabetScore, phraseGlyphs, scoreAlphabet } from './scoring.ts'
+import { COPY_SUBMISSION_ACTION, submissionReport } from './submission.ts'
 
 interface PanelSource {
   operatorCall(): Promise<unknown>
+  showMessage(message: ResultMessage): Promise<void>
 }
 
 const PANEL_TITLE = 'NAQCC Monthly Challenges'
@@ -68,29 +71,15 @@ function phraseMarkdown(phrase: AlphabetScore['phrases'][number]): string {
   return bold ? `${text}**` : text
 }
 
-function worksheet(
-  challenge: AlphabetChallenge,
-  call: string,
-  score: ReturnType<typeof scoreAlphabet>,
-): string {
-  const report = score.phrases
-    .filter((phrase) => phrase.complete)
-    .map(({ characters }) => {
-      const word = characters.map(({ character }) => character).join('')
-      return `${word} - ${characters.map(({ call }) => call).join(' ')}`
-    })
-    .join('  \n')
-  const due = utcDate(challenge.reportBy - 1)
-  return [
-    '## Worksheet',
-    `Review both stations’ contest participation before sending. Report deadline is ${due} at 24:00 UTC.`,
-    `**Subject**\n\n${call} NAQCC ${challenge.label} Challenge`,
-    `**Body**\n\n${report}`,
-    `[Submission instructions](${challenge.source})`,
-  ].join('\n\n')
-}
-
 export function createPanel(source: PanelSource, history = createChallengeHistory()): PanelHook {
+  async function callFor(args: PanelRenderArgs) {
+    return (
+      callText(args.config.operator) ||
+      callText(await source.operatorCall().catch(() => undefined)) ||
+      callText(args.operation.operatorCall || args.operation.stationCall)
+    )
+  }
+
   return {
     async getPanels() {
       return [
@@ -152,10 +141,7 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
           [settings],
         )
       const countdown = challengeCountdown(challenge.end, now)
-      const call =
-        callText(args.config.operator) ||
-        callText(await source.operatorCall().catch(() => undefined)) ||
-        callText(args.operation.operatorCall || args.operation.stationCall)
+      const call = await callFor(args)
       if (!call)
         return markdown(
           [
@@ -182,15 +168,22 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
         { label: 'Review log coverage', event: 'review' },
         { label: 'Challenge rules', event: 'rules' },
       ]
-      if (completed) menu.push({ label: 'View worksheet', event: 'worksheet' })
-      if (args.config.view === 'review' || args.config.view === 'worksheet')
-        menu.push({ label: 'Show progress', event: 'progress' })
-
-      if (args.config.view === 'worksheet' && completed)
-        return markdown(
-          [heading, ...coverage, worksheet(challenge, call, score)].join('\n\n'),
-          menu,
+      if (completed && args.config.view !== 'worksheet') {
+        menu.push(
+          { label: SUBMISSION_ACTION, event: 'worksheet' },
+          { label: COPY_SUBMISSION_ACTION, event: 'copy-submission' },
         )
+      }
+      if (args.config.view === 'review' || args.config.view === 'worksheet')
+        menu.push({
+          label: args.config.view === 'worksheet' ? 'Back to progress' : 'Show progress',
+          event: 'progress',
+        })
+
+      if (args.config.view === 'worksheet') {
+        const report = submissionReport(challenge, call, score, review.coverageNotes)
+        if (report) return markdown(report.copyPage, menu)
+      }
 
       const summary = `**${completed} / ${score.phrases.length} phrases complete** · ${call}\n\n${score.stationCount} distinct qualifying stations · ${review.operationCount} local operations read`
       if (args.config.view === 'review') {
@@ -235,6 +228,9 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
           heading,
           countdown,
           summary,
+          completed
+            ? `Choose **${SUBMISSION_ACTION}** in the panel menu to preview your email.`
+            : '',
           ...coverage,
           missing ? `**Still needed**\n\n${missing}` : '',
           phrases.join('\n'),
@@ -246,26 +242,37 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
       )
     },
 
-    async onEvent(args): Promise<PanelSceneEventResult> {
+    async onEvent(args, ctx): Promise<PanelSceneEventResult> {
       const { event } = args
-      if (event.controlId === 'menu') {
+      const fromMenu = event.controlId === 'menu'
+      if (fromMenu && event.action !== 'worksheet') {
         if (event.action === 'refresh') history.clear()
-        if (['progress', 'review', 'rules', 'worksheet'].includes(event.action))
+        if (['progress', 'review', 'rules'].includes(event.action))
           return { values: {}, config: { view: event.action } }
+        if (event.action === 'copy-submission') return { values: {}, config: { view: 'worksheet' } }
         return { values: {} }
       }
       if (
-        !args.environment ||
-        event.phase !== 'activate' ||
-        event.action !== event.controlId ||
-        ['review', 'rules', 'worksheet'].includes(String(args.config.view))
+        !fromMenu &&
+        (!args.environment ||
+          event.phase !== 'activate' ||
+          event.action !== event.controlId ||
+          ['review', 'rules', 'worksheet'].includes(String(args.config.view)))
       )
         return { values: {} }
 
       const now = args.clock?.nowMillis ?? Date.now()
       const challenge = editionFor(args, now)
       if (!challenge || now < challenge.start) return { values: {} }
-      if (event.action === 'worksheet') return { values: {}, config: { view: 'worksheet' } }
+      if (event.action === 'worksheet') {
+        const call = await callFor(args)
+        if (!call) return { values: {} }
+        const review = await history.read(ctx, challenge, operatorIdentity(call), false)
+        const score = scoreAlphabet(challenge.phrases, review.calls)
+        const report = submissionReport(challenge, call, score, review.coverageNotes)
+        if (report) await source.showMessage(report.dialog)
+        return { values: {} }
+      }
 
       const progress = progressState(challenge, args.config.progress)
       const phrase = /^phrase:(0|[1-9]\d*)$/.exec(event.action)

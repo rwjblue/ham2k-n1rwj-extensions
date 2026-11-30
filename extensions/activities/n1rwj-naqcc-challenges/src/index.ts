@@ -15,7 +15,7 @@ defineExtension({
     }
     registerHook('panel', {
       key: manifest.key,
-      hook: createPanel({ operatorCall }, history),
+      hook: createPanel({ operatorCall, showMessage: host.showMessage }, history),
     })
     registerHook('assistant', {
       key: manifest.key,

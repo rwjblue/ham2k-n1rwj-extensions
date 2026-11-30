@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 export const CHALLENGE_INDEX = 'https://naqcc.info/challenges.html'
 export const GENERAL_RULES = 'https://www.naqcc.info/challenges_rules.html'
+export const CHALLENGE_REPORT_EMAIL = 'charlie.wilber@gmail.com'
 
 export interface AlphabetChallenge {
   month: string
