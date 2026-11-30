@@ -10,6 +10,7 @@ import { createActivity } from '../src/activity.ts'
 import { LOCATIONS } from '../src/exchange.ts'
 import { createExports } from '../src/exports.ts'
 import { parseHistory } from '../src/history.ts'
+import { createContestHooks } from '../src/index.ts'
 import type { Qson } from '../src/model.ts'
 
 const ctx = { online: false }
@@ -181,6 +182,64 @@ describe('native activity contracts', () => {
       ourName: 'ROB',
       ourLocation: 'MA',
     })
+  })
+})
+describe('MST live scoring', () => {
+  it('holds Enter for a missing serial with a suggested name and retains the historical score', async () => {
+    const { activity, scoring } = createContestHooks(mst, mstManifest)
+    const qso = {
+      ...baseQso,
+      uuid: 'mst-qso',
+      their: { call: 'K1ABC', guess: { name: 'Al Hill' } },
+      refs: [{ type: 'mst', name: 'AL', ourSerial: 2, theirSerial: ' ' }],
+    }
+    const controls = await activity.loggingControls({ operation: mstOperation, qso }, ctx)
+    const receiveSerial = controls.find(
+      ({ input }) => input.kind === 'text' && input.field === 'theirSerial',
+    )
+    expect(receiveSerial?.key).toBe('n1rwj-mst/theirSerial')
+    expect(controls.find(({ key }) => key === 'n1rwj-mst/name')?.input).toMatchObject({
+      suggestedValue: 'AL',
+    })
+    expect(await scoring.scoreQso?.({ operation: mstOperation, qso }, ctx)).toMatchObject({
+      alerts: ['missingExchange'],
+      incomplete: ['n1rwj-mst/theirSerial'],
+    })
+
+    const result = await scoring.scoreQsos({ operation: mstOperation, qsos: [qso] }, ctx)
+    expect(result.qsoScores[qso.uuid]).toMatchObject({ value: 1, alerts: ['missingExchange'] })
+    expect(result.qsoScores[qso.uuid]).not.toHaveProperty('incomplete')
+    expect(result.operationSummary.mst).toMatchObject({ points: 1, mults: 1, total: 1 })
+    expect(
+      await scoring.scoreQso?.(
+        { operation: mstOperation, qso, resumeFrom: result.scoresheet },
+        ctx,
+      ),
+    ).toEqual({
+      alerts: ['duplicate'],
+      notices: [],
+      dupe: true,
+      incomplete: ['n1rwj-mst/theirSerial'],
+    })
+    const outsideSession = { ...qso, startAtMillis: Date.parse('2026-09-21T14:01:00Z') }
+    expect(
+      await scoring.scoreQso?.({ operation: mstOperation, qso: outsideSession }, ctx),
+    ).toMatchObject({
+      alerts: ['Outside selected session'],
+      incomplete: ['n1rwj-mst/theirSerial'],
+    })
+  })
+
+  it.each([
+    ['012', []],
+    ['12A', ['invalidExchange']],
+    ['?', ['invalidExchange']],
+  ])('does not hold Enter for a received serial of %s', async (theirSerial, alerts) => {
+    const { scoring } = createContestHooks(mst, mstManifest)
+    const qso = { ...baseQso, refs: [{ type: 'mst', name: 'AL', theirSerial }] }
+    const verdict = await scoring.scoreQso?.({ operation: mstOperation, qso }, ctx)
+    expect(verdict).toMatchObject({ alerts })
+    expect(verdict).not.toHaveProperty('incomplete')
   })
 })
 describe('ADIF and Cabrillo contracts', () => {

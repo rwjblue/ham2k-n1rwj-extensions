@@ -71,11 +71,27 @@ The embedded set requires Extension API 21.
 Choose **SST CW** under **Extensions → N1RWJ K1USN SST** in the CW
 Keyer's **Sets** picker. To import a standalone copy, save the
 [preset file](assets/SST.h2kset.json) as `SST.h2kset` and open it in Ham2K.
-The same set works for Run and Search & Pounce, using F1–F8 directly or
-with Enter Sends Messages. F2 and F6 send the name and location from your
-SST activity setup. Confirm the received exchange before logging, even if
-Ham2K filled it in. Keep your keyer at 20 WPM or slower and match the other
-operator's speed when needed.
+F2 sends and previews your configured name followed by your state, province,
+or `DX`, such as `ROB RI`. If F2 says **Set exchange name** or **Set exchange
+location**, fill that field in SST activity setup.
+
+| Key | Run | Search & Pounce |
+| --- | --- | --- |
+| F3 | `TU N1RWJ SST` | `TU` |
+| F6 | `W1AW ROB RI`, or ask back a partial call | `ROB RI` |
+
+The function keys follow the radio's Run or Search & Pounce style with
+Enter Sends Messages (ESM) on or off. With ESM on in Run, Enter sends CQ from
+an empty call field and sends the caller's callsign and your exchange after
+you type their call. After copying their exchange, press Enter to send thanks
+and log. In Search & Pounce with ESM on, Enter first sends your call, then
+sends your exchange and logs after you copy theirs. Use F2 to repeat just
+your exchange in either style.
+
+Confirm the received name and location against what you hear before pressing
+Enter to finish, even if Ham2K suggested both. Keep your keyer at 20 WPM or
+slower and match the other operator's speed when needed. Brief greetings are
+welcome. [K1USN exchange example](https://www.k1usn.com/sst)
 
 ## Which location to send
 

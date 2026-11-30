@@ -5,20 +5,20 @@
   "messages": [
     "{% assign first_call = op.stations | first %}{% assign call = qso.our.call | default: first_call | strip | upcase %}{% if call != blank %}CQ CWT {{ call }}{% endif %}",
     "{% assign contest = op.refs | where: 'type', 'cwt' | first %}{% assign our_name = contest.ourName | strip | split: ' ' | first | upcase %}{% assign our_number = contest.ourNumber | strip | upcase %}{% if our_name != blank and our_number != blank %}{{ our_name }} {{ our_number }}{% endif %}",
-    "{% assign first_call = op.stations | first %}{% assign call = qso.our.call | default: first_call | strip | upcase %}{% if call != blank %}TU {{ call }} CWT{% endif %}",
+    "{% assign call = keyer.msg4 %}TU{% if keyer.opStyle == 'run' and call != blank %} {{ call }} CWT{% endif %}",
     "{% assign first_call = op.stations | first %}{{ qso.our.call | default: first_call | strip | upcase }}",
-    "{{ qso.call }}",
-    "{{ keyer.msg2 }}",
+    "{{ qso.call }}{% if qso.partial != blank %}{% unless qso.call contains '?' %}?{% endunless %}{% endif %}",
+    "{% assign exchange = keyer.msg2 %}{% if keyer.opStyle == 'run' %}{% if qso.partial != blank %}{{ keyer.msg5 }}{% elsif qso.fullCall != blank and exchange != blank %}{{ keyer.msg5 }} {{ exchange }}{% endif %}{% else %}{{ exchange }}{% endif %}",
     "QRS PSE",
     "AGN?"
   ],
   "labels": [
     "CQ CWT",
-    "Exchange",
+    "{{ keyer.msg2 | default: 'Set CWT exchange' }}",
     "TU",
     "My call",
     "Their call",
-    "Repeat exchange",
+    "{% if keyer.opStyle == 'run' %}{{ 'Answer' }}{% else %}{{ 'Repeat exchange' }}{% endif %}",
     "Slow down",
     "Again?"
   ]

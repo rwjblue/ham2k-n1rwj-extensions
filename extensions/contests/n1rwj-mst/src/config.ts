@@ -26,5 +26,5 @@ export const config: DownloadedContestConfig = {
   historyAliases: ['ICWC-MST', 'MST'],
   exchange: 'serial-name',
   guidance:
-    'Send a sequential QSO number and your name. Maximum speed: 25 WPM. Each session is a separate contest. Report total QSOs × unique callsigns on 3830 Scores.',
+    'Send your first name and a sequential QSO number. Maximum speed: 25 WPM. Each session is a separate contest. Report total QSOs × unique callsigns on 3830 Scores.',
 }

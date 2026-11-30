@@ -123,8 +123,7 @@ export function createExports(config: ContestConfig, manifest: ContestManifest) 
                 theirs.location || '-',
               ]
             // Sponsor-linked N1MM definitions omit RST for these contests.
-            // Their Cabrillo columns use name then serial/location, even
-            // when the on-air MST exchange sends the serial first.
+            // Their Cabrillo columns use name then serial/location.
             return [
               call || '-',
               ours.name || '-',
