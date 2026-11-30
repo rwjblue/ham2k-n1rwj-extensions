@@ -130,8 +130,14 @@ describe('NAQCC progress board', () => {
     )
     expect(control(result, 'log-counts')?.label).toBe('34 qualifying stations · 2 operations read')
     expect(result.controls?.filter(({ event }) => event === 'worksheet')).toEqual([
-      expect.objectContaining({ kind: 'nativeButton', id: 'worksheet', label: 'View worksheet' }),
+      expect.objectContaining({
+        kind: 'nativeButton',
+        id: 'worksheet',
+        label: 'Get submission text',
+        variant: 'filled',
+      }),
     ])
+    expect(control(result, 'worksheet')?.y).toBeLessThan(control(result, 'phrase:0')?.y ?? 0)
   })
 
   it('expands a complete phrase using covered counts and preserves the whole-month board', () => {
@@ -208,18 +214,21 @@ describe('NAQCC progress board', () => {
         },
       ],
     }
-    const lineGeometry = (result: PanelScene) =>
-      result.layers
+    const lineGeometry = (result: PanelScene) => {
+      // The submission action appears above the list on first completion.
+      const rowTop = layer(result, 'phrase:0-box')?.y ?? 0
+      return result.layers
         .filter(({ id }) => id.startsWith('phrase:0-label-'))
         .map(({ x, y, width, height, text }) => ({
           x,
-          y,
+          y: y - rowTop,
           width,
           height,
           size: text?.size,
           font: text?.fontFamily,
           weight: text?.fontWeight,
         }))
+    }
     expect(lineGeometry(scene({ environment: env, score: complete }))).toEqual(
       lineGeometry(scene({ environment: env, score: incomplete })),
     )
@@ -326,6 +335,7 @@ describe('NAQCC progress board', () => {
         .join(' '),
     ).toBe('2 / 4 phrases complete')
     expect(control(result, 'coverage:0-1')?.label).toBeTruthy()
+    expect(control(result, 'worksheet')?.y).toBeLessThan(control(result, 'phrase:0')?.y ?? 0)
     expect(layer(result, 'phrase:0-label-1')?.text?.size).toBe(env.typography.mono.fontSize)
     expect(layer(result, 'phrase:2-box')?.svg).toContain('stroke-width="2"')
     expect(control(result, 'character:1')?.y).toBeLessThan(control(result, 'character:Y')?.y ?? 0)

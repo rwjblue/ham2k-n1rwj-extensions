@@ -22,9 +22,12 @@ Missing letters and digits stand out in the phrase rows. Select a phrase to
 expand its character counts. Completed phrases and their covered characters
 use green. Select a tile under **Still needed this month** to highlight every
 phrase that needs it. The countdown follows the UTC challenge month. After
-completing a phrase, choose **View worksheet** to copy the subject and body.
-The pane's menu includes challenge rules, log coverage, a month selector,
-and an operator callsign override.
+completing a phrase, choose **Get submission text** above the phrase list
+to preview your submission email. **Done** closes the preview and returns
+to the board. **Open email draft** fills in the recipient, subject, and
+report in your mail app. Use **Copy submission text** in the panel menu to
+copy the text manually or open a draft that exceeds the preview's link limit.
+The menu also includes challenge rules, log coverage, and challenge settings.
 
 The panel defaults to the current UTC month. October, November, and December
 2026 are bundled so rollover and last month's reporting can be tried offline.
