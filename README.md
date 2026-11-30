@@ -8,6 +8,7 @@ your signal is heard. Published extensions are available as ready-to-install
 | --- | --- |
 | [BKG Companion](extensions/activities/n1rwj-bkg/README.md) (`n1rwj-bkg`) | Daily offline Brass Knuckle Gang roster, member highlights, a Home/operation panel and native Worked the Gang chasing for everyone |
 | [SKCC Companion](extensions/activities/n1rwj-skcc/README.md) (`n1rwj-skcc`) | Offline member names, manual-key exchanges, SKCC events, member spots, award audits and application worksheets |
+| [NAQCC Monthly Challenges](extensions/activities/n1rwj-naqcc-challenges/README.md) (`n1rwj-naqcc-challenges`) | Prototype panel with monthly alphabet progress across QRP CW logs and a copyable worksheet |
 | [BIGFOOT Hunt](extensions/activities/n1rwj-bigfoot/README.md) (`n1rwj-bigfoot`) | 2026 BIGFOOT letter and Skunk Ape bonus tracking, same-mode progress, and event worksheets |
 | [Contest Calendar](extensions/tools/n1rwj-contest-calendar/README.md) (`n1rwj-contest-calendar`) | Optional Home panel with upcoming contests, UTC/local times, and sponsor rules from ContestClock |
 | [CAT Macros](extensions/tools/n1rwj-cat-macros/README.md) (`n1rwj-cat-macros`) | Dockable buttons for saved CAT commands with optional keyboard shortcuts |

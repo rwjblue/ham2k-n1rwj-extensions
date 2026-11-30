@@ -1,0 +1,25 @@
+{
+  "key": "n1rwj-naqcc-challenges",
+  "name": "NAQCC Monthly Challenges",
+  "version": "0.24.2",
+  "description": "Track NAQCC alphabet challenge progress across your HaLo operations and prepare a plain-text worksheet.",
+  "category": "dashboard",
+  "api": 25,
+  "icon": "alphabetical",
+  "keywords": ["naqcc", "qrp", "cw", "alphabet", "monthly challenge"],
+  "hooks": ["panel"],
+  "relevance": {
+    "interests": ["cw"]
+  },
+  "sharedDependencies": {
+    "@ham2k/lib-callsigns": "^1.0.2",
+    "@ham2k/lib-country-files": "^1.0.202605301",
+    "@ham2k/lib-dxcc-data": "^1.0.1",
+    "@ham2k/lib-format-tools": "^1.2.0",
+    "@ham2k/lib-geo-tools": "^1.1.1",
+    "@ham2k/lib-operation-data": "^1.1.3",
+    "@ham2k/lib-qson-cabrillo": "^1.2.0",
+    "i18next": "^23.16.8",
+    "liquidjs": "^10.28.0"
+  }
+}
