@@ -10,12 +10,26 @@ import type {
   PanelSceneEvent,
 } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
-import { CHALLENGES } from '../src/challenges.ts'
+import { CHALLENGES, challengeCountdown } from '../src/challenges.ts'
 import { readChallengeLog } from '../src/log.ts'
 import { createPanel } from '../src/panel.ts'
 
 const november = CHALLENGES[1]
 const workedAt = Date.UTC(2026, 10, 5)
+
+it.each([
+  [27 * 60, '1 day 3 hours left'],
+  [24 * 60, '1 day left'],
+  [5 * 60, '5 hours left'],
+  [5 * 60 + 1, '5 hours 1 minute left'],
+  [60, '1 hour left'],
+  [30, '30 minutes left'],
+  [0.5, 'Less than a minute left'],
+  [0, 'Challenge ended'],
+  [-1, 'Challenge ended'],
+])('formats the UTC challenge deadline %s minutes away', (minutes, label) => {
+  expect(challengeCountdown(november.end, november.end - minutes * 60_000)).toBe(label)
+})
 
 function operation(uuid: string, fields: Partial<OperationSummary> = {}): OperationSummary {
   return {
@@ -212,6 +226,29 @@ it('shows a Home panel with a pooled monthly worksheet and per-character calls',
 
   await panel.render({ ...home, reason: 'qsoLogged' }, ctx)
   expect(ctx.listOperations).toHaveBeenCalledTimes(2)
+})
+
+it('shows the countdown and missing glyphs on the text fallback and marks past months ended', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = worksheetLog()
+  const renderAt = (nowMillis: number) =>
+    panel.render(
+      {
+        ...home,
+        config: { month: november.month },
+        clock: { nowMillis, realNowMillis: nowMillis },
+      },
+      ctx,
+    )
+  const active = await renderAt(november.end - 2 * 3_600_000)
+  expect(active.kind).toBe('markdown')
+  if (active.kind !== 'markdown') throw new Error('Expected the text fallback')
+  expect(active.content).toContain('2 hours left')
+  expect(active.content).toContain('1**9**1**2**')
+  expect(await renderAt(november.end)).toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('Challenge ended'),
+  })
 })
 
 it('round-trips native phrase and character selections through the placement config', async () => {

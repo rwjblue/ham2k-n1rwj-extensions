@@ -14,6 +14,28 @@ export interface AlphabetChallenge {
   reportBy: number
 }
 
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+function withUnit(count: number, unit: 'day' | 'hour' | 'minute'): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'}`
+}
+
+export function challengeCountdown(end: number, now: number): string {
+  const remaining = end - now
+  if (remaining <= 0) return 'Challenge ended'
+  if (remaining < MINUTE) return 'Less than a minute left'
+  if (remaining < HOUR) return `${withUnit(Math.floor(remaining / MINUTE), 'minute')} left`
+  const hours = Math.floor(remaining / HOUR)
+  const days = Math.floor(hours / 24)
+  if (!days) {
+    const minutes = Math.floor(remaining / MINUTE) % 60
+    return `${withUnit(hours, 'hour')}${minutes ? ` ${withUnit(minutes, 'minute')}` : ''} left`
+  }
+  const rest = hours % 24
+  return `${withUnit(days, 'day')}${rest ? ` ${withUnit(rest, 'hour')}` : ''} left`
+}
+
 function alphabetChallenge(
   year: number,
   month: number,

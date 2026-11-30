@@ -18,12 +18,13 @@ Install the resulting `.h2kext` from `dist/` using **Settings → Extensions &
 Features → Install from file…** in a HaLo build with extension API 25. Add
 **NAQCC Monthly Challenges** in Layout Setup.
 
-Select a phrase to expand its character counts. Completed phrases and their
-covered characters use green. Amber tiles show the letters and digits still
-needed. Select a tile under **Still needed this month** to highlight every
-phrase that needs it. After completing a phrase, choose **View worksheet**
-to copy the subject and body. The pane's menu includes challenge rules, log
-coverage, a month selector, and an operator callsign override.
+Missing letters and digits stand out in the phrase rows. Select a phrase to
+expand its character counts. Completed phrases and their covered characters
+use green. Select a tile under **Still needed this month** to highlight every
+phrase that needs it. The countdown follows the UTC challenge month. After
+completing a phrase, choose **View worksheet** to copy the subject and body.
+The pane's menu includes challenge rules, log coverage, a month selector,
+and an operator callsign override.
 
 The panel defaults to the current UTC month. October, November, and December
 2026 are bundled so rollover and last month's reporting can be tried offline.

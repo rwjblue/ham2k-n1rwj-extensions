@@ -2,9 +2,27 @@
 // SPDX-License-Identifier: MPL-2.0
 
 import { describe, expect, it } from 'vitest'
-import { normalizeStation, scoreAlphabet } from '../src/scoring.ts'
+import { normalizeStation, phraseGlyphs, scoreAlphabet } from '../src/scoring.ts'
 
 describe('NAQCC alphabet scoring', () => {
+  it('maps a missing repeated letter to its exact position in the original phrase', () => {
+    const text = 'w-WW W/W'
+    const score = scoreAlphabet([text], ['K3WWP'])
+    const glyphs = phraseGlyphs(score.phrases[0])
+
+    expect(glyphs.map(({ character }) => character).join('')).toBe(text)
+    expect(glyphs.map(({ missing }) => missing)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
+  })
+
   it('spends two copies of each occurrence across the whole challenge', () => {
     const score = scoreAlphabet(['WW W', 'WK3 P', 'K P W'], ['K3WWP', 'K3WWP/P', 'K3WWP/QRP'])
 
