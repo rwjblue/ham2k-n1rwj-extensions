@@ -4,21 +4,21 @@
   "name": "MST CW",
   "messages": [
     "{% assign first_call = op.stations | first %}{% assign call = qso.our.call | default: first_call | strip | upcase %}{% if call != blank %}CQ MST {{ call }}{% endif %}",
-    "{% assign mst = op.refs | where: 'type', 'mst' | first %}{% assign name = mst.ourName | strip | split: ' ' | first | upcase %}{% assign qso_mst = qso.refs | where: 'type', 'mst' | first %}{% assign serial = qso_mst.ourSerial | strip %}{% if name != blank and serial != blank %}{{ serial }} {{ name }}{% endif %}",
-    "{% assign first_call = op.stations | first %}{% assign call = qso.our.call | default: first_call | strip | upcase %}{% if call != blank %}TU {{ call }} MST{% endif %}",
+    "{% assign mst = op.refs | where: 'type', 'mst' | first %}{% assign name = mst.ourName | strip | split: ' ' | first | upcase %}{% assign qso_mst = qso.refs | where: 'type', 'mst' | first %}{% assign serial = qso_mst.ourSerial | strip %}{% if name != blank and serial != blank %}{{ name }} {{ serial }}{% endif %}",
+    "{% assign call = keyer.msg4 %}TU{% if keyer.opStyle == 'run' and call != blank %} {{ call }} MST{% endif %}",
     "{% assign first_call = op.stations | first %}{{ qso.our.call | default: first_call | strip | upcase }}",
-    "{{ qso.call }}",
-    "{{ keyer.msg2 }}",
+    "{{ qso.call }}{% if qso.partial != blank %}{% unless qso.call contains '?' %}?{% endunless %}{% endif %}",
+    "{% assign exchange = keyer.msg2 %}{% if keyer.opStyle == 'run' %}{% if qso.partial != blank %}{{ keyer.msg5 }}{% elsif qso.fullCall != blank and exchange != blank %}{{ keyer.msg5 }} {{ exchange }}{% endif %}{% else %}{{ exchange }}{% endif %}",
     "QRS PSE",
     "AGN?"
   ],
   "labels": [
     "CQ MST",
-    "Exchange",
+    "{% assign mst = op.refs | where: 'type', 'mst' | first %}{% assign name = mst.ourName | strip %}{% if name == blank %}{{ 'Set exchange name' }}{% else %}{{ keyer.msg2 | default: 'Exchange' }}{% endif %}",
     "TU",
     "My call",
     "Their call",
-    "Repeat exchange",
+    "{% if keyer.opStyle == 'run' %}{{ 'Answer' }}{% else %}{{ 'Repeat exchange' }}{% endif %}",
     "Slow down",
     "Again?"
   ]

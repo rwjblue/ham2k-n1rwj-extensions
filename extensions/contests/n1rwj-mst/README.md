@@ -19,7 +19,7 @@ welcome, and each one-hour session is a separate contest.
 | Sessions, UTC | Monday 13:00 and 19:00; Tuesday 03:00 |
 | Mode and bands | CW on 160, 80, 40, 20, 15, and 10 meters |
 | Speed | Requested 20–25 WPM; slow down on request |
-| Exchange | Sequential contact number + first name, such as `1 ROB` |
+| Exchange | First name + sequential contact number, such as `ROB 1` |
 | Score | QSO points × unique callsigns across all bands |
 
 See the [official rules](https://internationalcwcouncil.org/mst-contest/)
@@ -36,7 +36,7 @@ regular weekly schedule; it does not track sponsor schedule exceptions.
    5 W), low power (up to 100 W), or high power (over 100 W).
 3. In the desktop or mobile app, refresh **MST call history** under
    **Settings → Accounts, Services & Data Sources** before operating.
-4. Enter a callsign. Send the displayed **Sent #** and your name, copy the
+4. Enter a callsign. Send your first name and the displayed **Sent #**, copy the
    other station's **Received #**, and confirm or correct **Name** before saving.
 
 Log **one callsign at a time**; batch call entry shares the received exchange
@@ -66,11 +66,28 @@ The embedded set requires Extension API 21.
 Choose **MST CW** under **Extensions → N1RWJ ICWC MST** in the CW
 Keyer's **Sets** picker. To import a standalone copy, save the
 [preset file](assets/MST.h2kset.json) as `MST.h2kset` and open it in Ham2K.
-The same set works for Run and Search & Pounce, using F1–F8 directly or
-with Enter Sends Messages. F2 and F6 send the current **Sent #** in full
-digits followed by the name from your MST activity setup. Confirm the
-received exchange before logging, even if Ham2K suggested the name. Aim
-for 20–25 WPM and slow down on request.
+F2 sends and previews your configured exchange name and the current **Sent #**,
+for example `ROB 4`. The preset sends full digits without adding leading zeros.
+If F2 says **Set exchange name**, open MST activity setup and enter the name you
+send. [ICWC exchange guidance](https://internationalcwcouncil.org/mst-ja-translation/)
+· [N1RWJ exchange walkthrough](https://rwjblue.com/radio/cw-practice/)
+
+| Key | Run | Search & Pounce |
+| --- | --- | --- |
+| F3 | `TU N1RWJ MST` | `TU` |
+| F6 | `W1AW ROB 4`, or ask back a partial call | `ROB 4` |
+
+The function keys follow the radio's Run or Search & Pounce style with
+Enter Sends Messages (ESM) on or off. In Run with ESM on, Enter with an
+empty call sends CQ. Enter with a caller sends their call and your exchange,
+then Enter sends `TU` and logs after you copy their exchange. In Search &
+Pounce, Enter first sends your call. Use F4 to call again as needed. After
+they answer and you copy their exchange, Enter sends your exchange and logs.
+
+Fill **Received #** before finishing the contact. If Ham2K suggests a
+name, check it against what you hear. To deliberately log without the
+received serial on desktop, hold Shift and click **Log**. Aim for 20–25 WPM
+and slow down on request.
 
 ## How serial numbers work
 

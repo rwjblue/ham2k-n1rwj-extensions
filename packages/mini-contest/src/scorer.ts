@@ -50,9 +50,17 @@ export function createScorer(config: ContestConfig): ContestScorer<Scoresheet> {
       return { worked: {}, multipliers: {}, bands: {}, points: 0 }
     },
     scoreQso({ scoresheet, qso, operation }) {
-      const result = (score: QsoScoreVerdict) => ({ scoresheet, score })
       const call = normalizeCall(text(object(qso.their).call))
-      if (!isCallsign(call) || qso.deleted || qso.band === 'event') return result({ value: 0 })
+      if (!isCallsign(call) || qso.deleted || qso.band === 'event')
+        return { scoresheet, score: { value: 0 } }
+      const exchange = received(config, qso)
+      // A suggested MST name can advance ESM. Every contact needs a received
+      // serial, even when it would score zero.
+      const needsMstSerial = config.type === 'mst' && !exchange.value
+      const result = (score: QsoScoreVerdict) => ({
+        scoresheet,
+        score: needsMstSerial ? { ...score, incomplete: ['n1rwj-mst/theirSerial'] } : score,
+      })
       if (contestMode(text(qso.mode)) !== config.mode)
         return result({ value: 0, alerts: ['invalidMode'] })
       const band = text(qso.band)
@@ -69,7 +77,6 @@ export function createScorer(config: ContestConfig): ContestScorer<Scoresheet> {
       if (ineligible) return result({ value: 0, alerts: [ineligible] })
       const worked = scoresheet.worked[call]
       if (worked?.includes(band)) return result({ value: 0, dupe: true, alerts: ['duplicate'] })
-      const exchange = received(config, qso)
       const qth = exchange.location ?? exchange.value
       const locationMult =
         typeof config.multiplier === 'function'

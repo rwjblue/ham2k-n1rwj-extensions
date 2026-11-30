@@ -4,16 +4,19 @@ SST, CWT, and MST offer a CW message set under **CW Keyer → Sets → Extension
 Select the set for the contest you are operating. You can duplicate it in the
 set manager to edit your copy. The embedded sets require Extension API 21.
 
-| Key | Message |
-| --- | --- |
-| F1 | CQ, contest name, own call |
-| F2 | Sent exchange |
-| F3 | TU, own call, contest name |
-| F4 | Own call |
-| F5 | Other station's call |
-| F6 | Repeat the sent exchange |
-| F7 | `QRS PSE` |
-| F8 | `AGN?` |
+| Key | Run | Search & Pounce |
+| --- | --- | --- |
+| F1 | CQ, contest name, own call | CQ, contest name, own call |
+| F2 | Sent exchange | Sent exchange |
+| F3 | TU, own call, contest name | `TU` |
+| F4 | Own call | Own call |
+| F5 | Other station's call, with `?` on a partial | Other station's call, with `?` on a partial |
+| F6 | Answer with their call and your exchange, or ask back a partial | Repeat your exchange |
+| F7 | `QRS PSE` | `QRS PSE` |
+| F8 | `AGN?` | `AGN?` |
+
+F2 previews the exchange or shows when it needs setup. The keys follow the
+radio's style with Enter Sends Messages on or off.
 
 HaLo's Enter Sends Messages uses the N1MM positions for F1–F5 and F8.
 N1MM's default assignment lists F6 as QSO B4. Its example CW message
@@ -33,16 +36,17 @@ and F5. Their F3 and QSO-complete key differ from HaLo's.
 
 Configure your sent exchange in the contest operation before keying. SST
 sends first name and location, CWT sends first name and the configured
-member number, QTH, or `CWA`, and MST sends the draft's MST serial followed
-by first name. The presets send full digits. F2 and F6 use the current
-draft and stay silent if a required exchange field is missing.
+member number, QTH, or `CWA`, and MST sends first name followed by the
+draft's MST serial. The presets send full digits. F2 stays silent if a
+required part of your sent exchange is missing.
 
-The same set works for both styles. For manual Run, use F1 and answer with
-F5 then F2. When the exchange is complete, log and send F3. For manual
-S&P, use F4 to call and F2 to send your exchange when called back. If you
-use Enter Sends Messages, enable it before picking the preset, then choose
-Run or S&P in the keyer. Listen and verify a prefilled exchange before you
-press Enter to log.
+For manual Run, call CQ with F1 and answer with F6. When the exchange is
+complete, log and send F3. For manual S&P, use F4 to call and F2 to send your
+exchange when called back. If you use Enter Sends Messages, enable it before
+picking the preset, then choose Run or S&P in the keyer. In S&P, use F4 to
+call again while waiting for a reply. Listen and verify a prefilled exchange
+before you press Enter to log. In MST, enter the **Received #** you copied for
+this contact.
 
 ## Import or edit a standalone copy
 

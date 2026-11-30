@@ -130,9 +130,14 @@ For the full matching rules, see [call-history details](../../../docs/CALL-HISTO
 
 The embedded set requires Extension API 21.
 In **CW Keyer → Sets → Extensions → N1RWJ CWT**, choose **CWT CW**.
-F2 sends the first name and member number, QTH, or `CWA` from the CWT
-operation setup. The same set supports manual keying and Enter Sends Messages
-in Run or S&P. [Key assignments and standalone import](../../../docs/CONTEST-KEYER-PRESETS.md)
+F2 sends and previews the first name and member number, QTH, or `CWA` from
+the CWT operation setup. If F2 says **Set CWT exchange**, fill in your name
+and exchange in CWT setup.
+
+In Run, F6 answers with their call and your exchange, for example
+`W1AW ROB CWA`, and F3 sends `TU N1RWJ CWT`. In S&P, F6 repeats `ROB CWA`
+and F3 sends `TU`. The keys follow the radio's style with Enter Sends
+Messages on or off. [Key assignments and standalone import](../../../docs/CONTEST-KEYER-PRESETS.md)
 
 ## How scoring works
 
