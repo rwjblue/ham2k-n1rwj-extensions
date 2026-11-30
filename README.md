@@ -177,6 +177,11 @@ Previously published releases remain available as historical archives.
 3. Add the desired session to an operation, configure your sent exchange,
    and log contacts. Always copy and verify the exchange actually sent.
 
+Choose **CWT CW**, **MST CW**, or **SST CW** under **CW Keyer → Sets → Extensions**.
+Enter Sends Messages (ESM) uses the selected preset's numbered memories to
+choose what Enter sends in Run or Search & Pounce. [Preset keys and import](docs/CONTEST-KEYER-PRESETS.md)
+· [HaLo’s Enter Sends Messages guide](https://github.com/ham2k/halo/blob/main/docs/design/logging-fields.md#enter-sends-messages)
+
 | Contest | Exchange | Weekly sessions, UTC | Scoring |
 | --- | --- | --- | --- |
 | CWT | Name and CWops number, CWA, or nonmember location | Wednesday 13:00 and 19:00; Thursday 03:00 and 07:00 | QSOs × unique callsigns across the session |

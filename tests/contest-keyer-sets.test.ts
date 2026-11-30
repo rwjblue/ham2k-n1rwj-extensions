@@ -84,6 +84,9 @@ it.each(contests)(
         ),
       )
     }
+    // F2 sends the exchange alone. HaLo sends F5 before it in Run and uses F2
+    // by itself to send the exchange in S&P.
+    // https://github.com/ham2k/halo/blob/main/docs/design/logging-fields.md#enter-sends-messages
     const styles = [
       ['run', `TU N0DEV/P ${contest}`, `W1AW ${exchange}`, 'Answer'],
       ['normal', 'TU', exchange, 'Repeat exchange'],

@@ -18,7 +18,10 @@ set manager to edit your copy. The embedded sets require Extension API 21.
 F2 previews the exchange or shows when it needs setup. The keys follow the
 radio's style with Enter Sends Messages on or off.
 
-HaLo's Enter Sends Messages uses the N1MM positions for F1–F5 and F8.
+HaLo's Enter Sends Messages uses the N1MM positions for F1–F5 and F8. In Run,
+Enter answers a caller with F5 followed by F2. In S&P, Enter uses F4 to call
+and F2 to send the exchange when logging. [HaLo’s Enter Sends Messages guide](https://github.com/ham2k/halo/blob/main/docs/design/logging-fields.md#enter-sends-messages)
+
 N1MM's default assignment lists F6 as QSO B4. Its example CW message
 file and K1USN's SST setup use F6 to repeat the exchange. F7 asks the
 other operator to slow down. Set your own speed in HaLo. SST caps it at
