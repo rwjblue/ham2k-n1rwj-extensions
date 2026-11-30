@@ -164,7 +164,10 @@ export function createProgressScene({
     }
   }
   const coveredTone = statusTone(dark ? '#8bd0bd' : '#276c59')
-  const neededTone = statusTone(dark ? '#f5cc85' : '#785000')
+  const missingInk = dark ? '#f5cc85' : '#785000'
+  const neededTone = dark
+    ? { ink: '#fff1c5', fill: '#62400f', outline: '#d69c45' }
+    : { ink: '#4d2c00', fill: '#f6cc76', outline: '#8a5100' }
   const selectedTone = statusTone(dark ? '#8bd6e8' : '#055f77')
   const completeBackground = tint(colors.surfaceContainer, coveredTone.ink, dark ? 0.12 : 0.1)
   let y = safeInsets.top + padding
@@ -185,9 +188,10 @@ export function createProgressScene({
     fill: string,
     radius: number,
     stroke?: string,
+    strokeWidth = borderWidth,
   ) {
-    const inset = stroke ? borderWidth / 2 : 0
-    const borderAttributes = stroke ? ` stroke="${stroke}" stroke-width="${borderWidth}"` : ''
+    const inset = stroke ? strokeWidth / 2 : 0
+    const borderAttributes = stroke ? ` stroke="${stroke}" stroke-width="${strokeWidth}"` : ''
     return {
       id,
       ...rect(x, y, w, h),
@@ -281,7 +285,8 @@ export function createProgressScene({
           tileHeight,
           tone.fill,
           7,
-          active ? tone.ink : tone.outline,
+          active || highContrast ? tone.ink : tone.outline,
+          active || covered ? borderWidth : 2,
         ),
       )
       if (interactive) {
@@ -419,7 +424,7 @@ export function createProgressScene({
           rowLeft,
           lineTop,
           phraseWidth,
-          neededTone.ink,
+          missingInk,
           'start',
           700,
         )
