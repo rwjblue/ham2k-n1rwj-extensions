@@ -14,9 +14,9 @@ Build the installable package from the repository root.
 mise run pack n1rwj-naqcc-challenges
 ```
 
-Install the resulting `dist/n1rwj-naqcc-challenges-0.24.2.h2kext` from **Settings →
-Extensions & Features → Install from file…** in a HaLo build with extension
-API 25. Add **NAQCC Monthly Challenges** in Layout Setup.
+Install the resulting `.h2kext` from `dist/` using **Settings → Extensions &
+Features → Install from file…** in a HaLo build with extension API 25. Add
+**NAQCC Monthly Challenges** in Layout Setup.
 
 Select a phrase to expand its character counts. Completed phrases and their
 covered characters use green. Amber tiles show the letters and digits still
