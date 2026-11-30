@@ -1,7 +1,7 @@
 {
   "key": "n1rwj-naqcc-challenges",
   "name": "NAQCC Monthly Challenges",
-  "version": "0.26.0",
+  "version": "0.26.1",
   "description": "Track NAQCC alphabet challenge progress across your HaLo operations and prepare a plain-text worksheet.",
   "category": "dashboard",
   "api": 25,
