@@ -8,7 +8,7 @@ import type {
   PanelTypography,
 } from '@ham2k/extension-sdk'
 import type { AlphabetChallenge } from './challenges.ts'
-import type { AlphabetScore } from './scoring.ts'
+import { type AlphabetScore, phraseGlyphs } from './scoring.ts'
 
 interface ProgressSceneArgs {
   environment: PanelEnvironment
@@ -19,11 +19,13 @@ interface ProgressSceneArgs {
   coverageNotes: readonly string[]
   expandedPhrase: number | null
   selectedCharacter: string | null
+  countdown?: string
 }
 
 type TypographyRole = keyof PanelEnvironment['typography']
 type Alignment = 'start' | 'center' | 'end'
 type CharacterCount = AlphabetScore['missing'][number]
+type PhraseGlyph = ReturnType<typeof phraseGlyphs>[number]
 
 const MAX_DIMENSION = 8192
 const MAX_LAYERS = 512
@@ -85,6 +87,22 @@ function wrapped(value: string, width: number, type: PanelTypography): string[] 
   return lines
 }
 
+function wrapPhrase(glyphs: PhraseGlyph[], columns: number): PhraseGlyph[][] {
+  const lines: PhraseGlyph[][] = []
+  let start = 0
+  while (start < glyphs.length) {
+    let end = Math.min(glyphs.length, start + columns)
+    if (end < glyphs.length && !/\s/.test(glyphs[end].character)) {
+      let breakAt = end
+      while (breakAt > start && !/\s/.test(glyphs[breakAt - 1].character)) breakAt--
+      if (breakAt > start) end = breakAt
+    }
+    lines.push(glyphs.slice(start, end))
+    start = end
+  }
+  return lines
+}
+
 function characterCounts(characters: readonly { character: string }[]): CharacterCount[] {
   const counts = new Map<string, number>()
   for (const { character } of characters) counts.set(character, (counts.get(character) ?? 0) + 1)
@@ -103,6 +121,7 @@ export function createProgressScene({
   coverageNotes,
   expandedPhrase,
   selectedCharacter,
+  countdown,
 }: ProgressSceneArgs): PanelScene | null {
   const { width, height, safeInsets, typography, colors, brightness, highContrast, textDirection } =
     environment
@@ -129,6 +148,11 @@ export function createProgressScene({
   const matchingPhrases: string[] = []
   const bodyHeight = lineHeight(typography.body)
   const labelHeight = lineHeight(typography.label)
+  const phraseLineHeight = lineHeight(typography.mono)
+  // HaLo's Roboto Mono face has equal glyph and space advances across weights.
+  // Leave a small width margin for text layout rounding.
+  const phraseAdvance =
+    typography.mono.scaledFontSize * 0.64 + Math.max(0, typography.mono.letterSpacing)
   const border = highContrast ? colors.outline : colors.outlineVariant
   const borderWidth = highContrast ? 2 : 1
   const dark = brightness === 'dark'
@@ -180,6 +204,7 @@ export function createProgressScene({
     w: number,
     color = colors.onSurface,
     align: Alignment = 'start',
+    fontWeight?: number,
   ) {
     const type = typography[role]
     layers.push({
@@ -188,8 +213,8 @@ export function createProgressScene({
       text: {
         literal,
         size: type.fontSize,
-        fontFamily: type.fontFamily ?? undefined,
-        fontWeight: type.fontWeight,
+        fontFamily: type.fontFamily ?? (role === 'mono' ? 'RobotoMono' : undefined),
+        fontWeight: fontWeight ?? type.fontWeight,
         lineHeight: type.lineHeight,
         letterSpacing: type.letterSpacing,
         color,
@@ -307,6 +332,9 @@ export function createProgressScene({
   const headerStart = y
   y += nativeText('month', `${challenge.label} · UTC · ${operator}`, 'label', left, y, titleWidth)
   y += nativeText('challenge-title', challenge.title, 'title', left, y + 3, titleWidth) + 3
+  if (countdown) {
+    y += nativeText('countdown', countdown, 'label', left, y + 4, titleWidth) + 4
+  }
   if (splitHeader) {
     const scoreX = left + usable - scoreWidth
     text(
@@ -354,16 +382,51 @@ export function createProgressScene({
     const rowLeft = left + rowPadding
     const inner = usable - 2 * rowPadding
     const chevron = 17
-    const statusWidth = textWidth(status, typography.label) + 3
+    // Reserve space for either status so completing a phrase can't reflow it.
+    const statusWidth =
+      Math.max(
+        textWidth('✓ Complete', typography.label),
+        textWidth(`${total} left`, typography.label),
+      ) + 3
     const stacked =
       inner - statusWidth - chevron - 18 < Math.max(175, typography.body.scaledFontSize * 11)
     const phraseWidth = inner - chevron - 9 - (stacked ? 0 : statusWidth + 9)
-    const phraseLines = wrapped(phrase.text, phraseWidth, typography.body)
+    const phraseLines = wrapPhrase(
+      phraseGlyphs(phrase),
+      Math.max(1, Math.floor(phraseWidth / phraseAdvance)),
+    )
     const textTop = rowTop + 8
-    for (const [line, value] of phraseLines.entries())
-      text(`${id}-label-${line}`, value, 'body', rowLeft, textTop + line * bodyHeight, phraseWidth)
+    for (const [line, glyphs] of phraseLines.entries()) {
+      const lineTop = textTop + line * phraseLineHeight
+      const highlighted = glyphs.some(({ missing }) => missing)
+      // Nonbreaking spaces keep each pair of masks aligned, including the
+      // leading and trailing slots. LTR marks keep English names in order
+      // when the surrounding interface uses right-to-left text.
+      const mask = (showMissing: boolean) =>
+        glyphs
+          .map(({ character, missing }) =>
+            missing === showMissing && character !== ' ' ? character : '\u00a0',
+          )
+          .join('')
+      const directionalText = (value: string) => (rtl ? `\u200e${value}\u200e` : value)
+      const plain = highlighted ? mask(false) : glyphs.map(({ character }) => character).join('')
+      text(`${id}-label-${line}`, directionalText(plain), 'mono', rowLeft, lineTop, phraseWidth)
+      if (highlighted) {
+        text(
+          `${id}-missing-${line}`,
+          directionalText(mask(true)),
+          'mono',
+          rowLeft,
+          lineTop,
+          phraseWidth,
+          neededTone.ink,
+          'start',
+          700,
+        )
+      }
+    }
 
-    const titleHeight = phraseLines.length * bodyHeight
+    const titleHeight = phraseLines.length * phraseLineHeight
     const captionTop = stacked ? textTop + titleHeight : textTop
     const captionX = stacked ? rowLeft : rowLeft + phraseWidth + 9
     text(

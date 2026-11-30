@@ -8,10 +8,16 @@ import type {
   PanelRenderArgs,
   PanelSceneEventResult,
 } from '@ham2k/extension-sdk'
-import { type AlphabetChallenge, CHALLENGE_INDEX, CHALLENGES, GENERAL_RULES } from './challenges.ts'
+import {
+  type AlphabetChallenge,
+  CHALLENGE_INDEX,
+  CHALLENGES,
+  challengeCountdown,
+  GENERAL_RULES,
+} from './challenges.ts'
 import { callText, type LogReview, operatorIdentity, readChallengeLog } from './log.ts'
 import { createProgressScene } from './progress-scene.ts'
-import { scoreAlphabet } from './scoring.ts'
+import { type AlphabetScore, phraseGlyphs, scoreAlphabet } from './scoring.ts'
 
 interface PanelSource {
   operatorCall(): Promise<unknown>
@@ -51,6 +57,17 @@ function progressState(challenge: AlphabetChallenge, saved?: JSONValue) {
     selectedCharacter:
       typeof character === 'string' && /^[A-Z0-9]$/.test(character) ? character : null,
   }
+}
+
+function phraseMarkdown(phrase: AlphabetScore['phrases'][number]): string {
+  let bold = false
+  let text = ''
+  for (const { character, missing } of phraseGlyphs(phrase)) {
+    if (missing !== bold) text += '**'
+    text += character
+    bold = missing
+  }
+  return bold ? `${text}**` : text
 }
 
 function worksheet(
@@ -159,6 +176,7 @@ export function createPanel(source: PanelSource): PanelHook {
           ].join('\n\n'),
           [settings],
         )
+      const countdown = challengeCountdown(challenge.end, now)
       const call =
         callText(args.config.operator) ||
         callText(await source.operatorCall().catch(() => undefined)) ||
@@ -167,6 +185,7 @@ export function createPanel(source: PanelSource): PanelHook {
         return markdown(
           [
             heading,
+            countdown,
             'Set your operator callsign in Challenge settings to scan the log.',
             rules,
           ].join('\n\n'),
@@ -219,6 +238,7 @@ export function createPanel(source: PanelSource): PanelHook {
           coverageNotes: review.coverageNotes,
           expandedPhrase: progress.expandedPhrase,
           selectedCharacter: progress.selectedCharacter,
+          countdown,
         })
         if (scene) return { kind: 'scene', scene, menu }
       }
@@ -228,11 +248,12 @@ export function createPanel(source: PanelSource): PanelHook {
         .join(' · ')
       const phrases = score.phrases.map((phrase) => {
         const remainder = phrase.characters.filter(({ call }) => !call).length
-        return `- ${phrase.text} · ${remainder ? `${remainder} remaining` : 'complete'}`
+        return `- ${phraseMarkdown(phrase)} · ${remainder ? `${remainder} remaining` : 'complete'}`
       })
       return markdown(
         [
           heading,
+          countdown,
           summary,
           ...coverage,
           missing ? `**Still needed**\n\n${missing}` : '',

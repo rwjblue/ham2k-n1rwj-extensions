@@ -21,6 +21,20 @@ export interface AlphabetScore {
   stationCount: number
 }
 
+function alphabetCharacters(text: string): string[] {
+  return text.toUpperCase().match(/[A-Z0-9]/g) ?? []
+}
+
+export function phraseGlyphs(phrase: AlphabetScore['phrases'][number]) {
+  let index = 0
+  return Array.from(phrase.text, (character) => {
+    const end = index + alphabetCharacters(character).length
+    const missing = phrase.characters.slice(index, end).some(({ call }) => !call)
+    index = end
+    return { character, missing }
+  })
+}
+
 // A typed suffix may be a callsign convenience (e.g. /QRP) or an actual
 // location (e.g. /VE3). Use the callsign library's known geographic prefixes
 // even for prefixes logged to the left of the call.
@@ -151,9 +165,7 @@ export function scoreAlphabet(phrases: readonly string[], calls: readonly string
 
   const scored: ChallengePhrase[] = phrases.map((text) => ({
     text,
-    characters: Array.from(text.toUpperCase().match(/[A-Z0-9]/g) ?? [], (character) => ({
-      character,
-    })),
+    characters: alphabetCharacters(text).map((character) => ({ character })),
     complete: false,
   }))
   const available = new Map([...supplies].map(([character, pool]) => [character, pool.length]))

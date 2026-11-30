@@ -47,7 +47,7 @@ function environment(width: number, height: number, scale = 1): PanelEnvironment
       label: type(12),
       title: type(23),
       display: type(32),
-      mono: type(14),
+      mono: { ...type(14), fontFamily: 'RobotoMono' },
     },
     locale: 'en',
     textDirection: 'ltr',
@@ -144,6 +144,101 @@ describe('NAQCC progress board', () => {
     expect(layer(result, 'phrase-detail:0:1-text')).toBeUndefined()
     expect(control(result, 'character:1')?.label).toBe('1, 2 needed this month')
     expect(control(result, 'month-selection')).toBeUndefined()
+    expect(layer(result, 'phrase:1-label-0')?.text?.literal).toBe('TWO SILENT PERIODS')
+    expect(layer(result, 'phrase:1-missing-0')).toBeUndefined()
+  })
+
+  it('highlights only the unfilled occurrence of a repeated letter', () => {
+    const phrase = 'A/A,  A'
+    const result = scene({ score: scoreAlphabet([phrase], ['N0ABC']) })
+    const covered = layer(result, 'phrase:0-label-0')
+    const missing = layer(result, 'phrase:0-missing-0')
+    expect(covered?.text?.literal).toBe('A/A,\u00a0\u00a0\u00a0')
+    expect(missing?.text).toMatchObject({
+      literal: '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0A',
+      color: layer(result, 'character:A-letter')?.text?.color,
+      fontFamily: covered?.text?.fontFamily,
+      fontWeight: 700,
+    })
+    expect(missing).toMatchObject({
+      x: covered?.x,
+      y: covered?.y,
+      width: covered?.width,
+      height: covered?.height,
+    })
+    expect(control(result, 'phrase:0')?.label).toContain(
+      'A/A,  A, 2 of 3 characters covered, 1 left, collapsed',
+    )
+  })
+
+  it('keeps each glyph and its assigned color when a narrow phrase wraps', () => {
+    const phrase = 'ALPHA, ALPHA / BETA — ALPHA 1912'
+    const result = scene({
+      environment: environment(270, 260, 1.5),
+      score: scoreAlphabet([phrase], ['N0ABC']),
+    })
+    const normal = result.layers.filter(({ id }) => id.startsWith('phrase:0-label-'))
+    expect(normal.length).toBeGreaterThan(1)
+    const restored = normal
+      .map((line, index) => {
+        const missing = layer(result, `phrase:0-missing-${index}`)
+        expect(missing).toMatchObject({ x: line.x, y: line.y, width: line.width })
+        const amberGlyphs = [...(missing?.text?.literal ?? '')]
+        return [...(line.text?.literal ?? '')]
+          .map((glyph, column) => (glyph === '\u00a0' ? amberGlyphs[column] : glyph))
+          .join('')
+          .replace(/\u00a0/g, ' ')
+      })
+      .join('')
+    expect(restored).toBe(phrase)
+  })
+
+  it('keeps the same type and line breaks when the last character is filled', () => {
+    const env = environment(320, 420)
+    const incomplete = scoreAlphabet(['ROUND THE CLOCK AND BACK AGAIN'], ['N0ABC'])
+    const phrase = incomplete.phrases[0]
+    const complete = {
+      ...incomplete,
+      missing: [],
+      phrases: [
+        {
+          ...phrase,
+          complete: true,
+          characters: phrase.characters.map((character) => ({ ...character, call: 'N0ABC' })),
+        },
+      ],
+    }
+    const lineGeometry = (result: PanelScene) =>
+      result.layers
+        .filter(({ id }) => id.startsWith('phrase:0-label-'))
+        .map(({ x, y, width, height, text }) => ({
+          x,
+          y,
+          width,
+          height,
+          size: text?.size,
+          font: text?.fontFamily,
+          weight: text?.fontWeight,
+        }))
+    expect(lineGeometry(scene({ environment: env, score: complete }))).toEqual(
+      lineGeometry(scene({ environment: env, score: incomplete })),
+    )
+  })
+
+  it('shows the countdown in the header when supplied', () => {
+    expect(control(scene(), 'countdown')).toBeUndefined()
+    const wide = scene({ countdown: '8 hours left' })
+    const narrow = scene({
+      environment: environment(270, 260, 1.5),
+      countdown: 'Challenge ended',
+    })
+    expect(control(wide, 'countdown')?.label).toBe('8 hours left')
+    expect(control(narrow, 'countdown')?.label).toBe('Challenge ended')
+    for (const result of [wide, narrow]) {
+      const countdown = control(result, 'countdown')
+      expect(countdown?.y).toBeGreaterThan(control(result, 'challenge-title')?.y ?? 0)
+      expect(countdown?.y).toBeLessThan(control(result, 'phrase:0')?.y ?? 0)
+    }
   })
 
   it.each([
@@ -221,7 +316,7 @@ describe('NAQCC progress board', () => {
         .join(' '),
     ).toBe('2 / 4 phrases complete')
     expect(control(result, 'coverage:0-1')?.label).toBeTruthy()
-    expect(layer(result, 'phrase:0-label-1')?.text?.size).toBe(env.typography.body.fontSize)
+    expect(layer(result, 'phrase:0-label-1')?.text?.size).toBe(env.typography.mono.fontSize)
     expect(layer(result, 'phrase:2-box')?.svg).toContain('stroke-width="2"')
     expect(control(result, 'character:1')?.y).toBeLessThan(control(result, 'character:Y')?.y ?? 0)
     expect(control(result, 'month-heading')?.y).toBeGreaterThan(control(result, 'phrase:3')?.y ?? 0)
