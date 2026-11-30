@@ -9,7 +9,7 @@ import {
   scoreReport,
   worksheetCsv,
 } from '../src/exports.ts'
-import type { Qson } from '../src/model.ts'
+import { object, type Qson } from '../src/model.ts'
 
 describe('SKCC ADIF evidence roundtrip', () => {
   it('recovers standard SKCC and name without fabricating qualification or key type', () => {
@@ -85,6 +85,34 @@ describe('SKCC ADIF evidence roundtrip', () => {
     expect(results).toHaveLength(2)
     expect(results[0]?.refs?.[0]).toMatchObject({ type: 'skcc', ref: '123' })
     expect(results[1]).toBeNull()
+  })
+  it('round-trips an explicit local contest edition without a received SKCC exchange', async () => {
+    const ctx = { online: false }
+    const event = 'wes:2026-10'
+    const [result] = await SKCCAdifImport.refsForRecords(
+      { records: [{ fields: { call: 'N1ABC', app_n1rwj_skcc_my_event: event } }] },
+      ctx,
+    )
+    const qso = { refs: result?.refs?.map(object) ?? [] }
+    expect(qso.refs).toEqual([{ type: 'skcc', ref: event, our: { event } }])
+    expect(getExchange(qso)).not.toHaveProperty('number')
+    expect(getExchange(qso)).not.toHaveProperty('qualified')
+    const fields = await SKCCAdifFields.fieldsForOneQSO({ qso, operation: {} }, ctx)
+    expect(fields).toEqual([{ name: 'APP_N1RWJ_SKCC_MY_EVENT', value: event }])
+  })
+  it('ignores ordinary ADIF and absent, cleared, or invalid own-only contest evidence', () => {
+    const ordinary = { call: 'N1ABC', name: 'AL', tx_pwr: '5' }
+    expect(exchangeFromAdif(ordinary)).toBeUndefined()
+    for (const event of ['general', 'sss:2026-10', 'wes:2026-13']) {
+      expect(exchangeFromAdif({ ...ordinary, app_n1rwj_skcc_my_event: event })).toBeUndefined()
+    }
+    expect(
+      exchangeFromAdif({
+        ...ordinary,
+        app_n1rwj_skcc_my_event: 'wes:2026-10',
+        app_n1rwj_skcc_my_clear_fields: 'EVENT',
+      }),
+    ).toBeUndefined()
   })
   it('exports an auditable worksheet and labels an unreviewed event score', () => {
     const csv = worksheetCsv(
