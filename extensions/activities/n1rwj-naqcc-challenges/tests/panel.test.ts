@@ -1,0 +1,376 @@
+// Copyright © 2026 Robert Jackson
+// SPDX-License-Identifier: MPL-2.0
+import type {
+  HookContext,
+  JSONValue,
+  OperationSummary,
+  PanelContent,
+  PanelEnvironment,
+  PanelRenderArgs,
+  PanelSceneEvent,
+} from '@ham2k/extension-sdk'
+import { expect, it, vi } from 'vitest'
+import { CHALLENGES } from '../src/challenges.ts'
+import { readChallengeLog } from '../src/log.ts'
+import { createPanel } from '../src/panel.ts'
+
+const november = CHALLENGES[1]
+const workedAt = Date.UTC(2026, 10, 5)
+
+function operation(uuid: string, fields: Partial<OperationSummary> = {}): OperationSummary {
+  return {
+    uuid,
+    stationCall: 'N0DEV',
+    title: uuid,
+    refs: [],
+    grid: null,
+    qsoCount: 1,
+    startAtMillisMin: november.start,
+    startAtMillisMax: november.end,
+    open: false,
+    front: false,
+    ...fields,
+  }
+}
+
+type Qso = Record<string, JSONValue>
+function contact(call: string, fields: Qso = {}): Qso {
+  return {
+    their: { call },
+    mode: 'CW',
+    band: '20m',
+    startAtMillis: workedAt,
+    power: 5,
+    ...fields,
+  }
+}
+
+function mockLog(operations: OperationSummary[], rows: Record<string, Qso[] | null>) {
+  return {
+    online: false,
+    listOperations: vi.fn<NonNullable<HookContext['listOperations']>>(async () => operations),
+    getQsos: vi.fn<NonNullable<HookContext['getQsos']>>(async (uuid) => rows[uuid]),
+  }
+}
+
+const home: PanelRenderArgs = {
+  reason: 'visible',
+  panelKey: 'monthly-alphabet',
+  operation: {},
+  qsoCount: 0,
+  config: {},
+  clock: { nowMillis: workedAt, realNowMillis: workedAt },
+}
+
+const textStyle = {
+  fontFamily: 'Roboto',
+  fontFamilyFallback: [],
+  fontSize: 14,
+  scaledFontSize: 14,
+  fontWeight: 400,
+  lineHeight: 1.2,
+  letterSpacing: 0,
+}
+
+const environment: PanelEnvironment = {
+  version: 1,
+  width: 500,
+  height: 700,
+  safeInsets: { left: 0, right: 0, top: 0, bottom: 0 },
+  brightness: 'light',
+  colors: {
+    surface: '#FBFCFE',
+    surfaceContainer: '#EEEEEE',
+    onSurface: '#191C1E',
+    onSurfaceVariant: '#40484C',
+    accent: '#006783',
+    primary: '#006783',
+    onPrimary: '#FFFFFF',
+    secondary: '#005FAF',
+    outline: '#70787D',
+    outlineVariant: '#DCE6E8',
+    error: '#B00020',
+    onError: '#FFFFFF',
+  },
+  typography: {
+    body: textStyle,
+    label: textStyle,
+    title: textStyle,
+    display: textStyle,
+    mono: textStyle,
+  },
+  locale: 'en',
+  textDirection: 'ltr',
+  devicePixelRatio: 1,
+  reducedMotion: false,
+  highContrast: false,
+}
+
+const nativeHome = { ...home, environment, instanceId: 'test-placement' }
+
+function sceneControl(content: PanelContent, id: string) {
+  if (content.kind !== 'scene') throw new Error('Expected a native progress scene')
+  return content.scene.controls?.find((control) => control.id === id)
+}
+
+function activation(controlId: string, sequence: number, action = controlId): PanelSceneEvent {
+  return { controlId, action, phase: 'activate', sequence }
+}
+
+function worksheetLog() {
+  return mockLog([operation('portable'), operation('at-home')], {
+    portable: ['K1TWO', 'K1SIL', 'K1ENT'].map((call) => contact(call)),
+    'at-home': ['K1PER', 'K1IOD', 'K1S'].map((call) => contact(call)),
+  })
+}
+
+it('selects contacts across operations by UTC timestamp, operator, power, mode and contest evidence', async () => {
+  const ctx = mockLog(
+    [
+      operation('archived', { startAtMillisMax: november.start - 1 }),
+      operation('portable', {
+        stationCall: 'N0DEV/P',
+        refs: [{ type: 'pota', ref: 'US-0001' }],
+      }),
+      operation('at-home'),
+      operation('contest', { refs: [{ type: 'cqww', contest: true }] }),
+      operation('skcc-wes', { refs: [{ type: 'skcc', ref: 'wes:2026-11' }] }),
+      operation('offline'),
+    ],
+    {
+      portable: [
+        contact('K1ONE/P', { startAtMillis: november.start, power: '.5' }),
+        contact('K1BAD', { startAtMillis: november.end }),
+        contact('K1LOW', { power: null, their: { call: 'K1LOW', power: 5 } }),
+        contact('K1ZER', { power: 0 }),
+        contact('K1NEG', { power: -1 }),
+        contact('K1UNK', { power: 'QRP' }),
+        contact('K1QRO', { power: 5.1 }),
+        contact('K1QRX', { mode: 'SSB' }),
+        contact('K1END', { band: 'event' }),
+      ],
+      'at-home': [
+        contact('K1TWO', { our: { call: 'W1CLB', operatorCall: 'N0DEV' } }),
+        contact('K1TWO/P'),
+        contact('K1DEL', { deleted: true }),
+        contact('K1BAD', { our: { call: 'N0DEV', operatorCall: 'N9ABC' } }),
+        contact('K1BAD', { refs: [{ type: 'cwt', contest: true }] }),
+        contact('K1TEST/T'),
+      ],
+      contest: [
+        contact('K1CWT'),
+        contact('K1QRO', { power: 100 }),
+        contact('K1UNK', { power: null }),
+      ],
+      'skcc-wes': [contact('K1WES')],
+      offline: null,
+    },
+  )
+  const report = await readChallengeLog(ctx, november, 'N0DEV')
+  expect(ctx.listOperations).toHaveBeenCalledWith({ limit: 500 })
+  expect(ctx.getQsos).not.toHaveBeenCalledWith('archived')
+  expect(report).toEqual({
+    calls: ['K1ONE/P', 'K1TWO', 'K1TWO/P'],
+    operationCount: 4,
+    contestCount: 3,
+    coverageNotes: [expect.stringContaining('1 matching operation')],
+  })
+})
+
+it('discloses when the operation cap can hide logs', async () => {
+  const noQsos = Array.from({ length: 500 }, (_, index) =>
+    operation(String(index), { qsoCount: 0 }),
+  )
+  const ctx = mockLog(noQsos, {})
+  const report = await readChallengeLog(ctx, november, 'N0DEV')
+  expect(report.coverageNotes).toEqual([expect.stringContaining('500-operation limit')])
+  expect(ctx.getQsos).not.toHaveBeenCalled()
+})
+
+it('shows a Home panel with a pooled monthly worksheet and per-character calls', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = worksheetLog()
+
+  await expect(panel.getPanels({}, ctx)).resolves.toEqual([
+    expect.objectContaining({ on: ['operation', 'qsoLogged', 'tick:60'] }),
+  ])
+  const progress = await panel.render(home, ctx)
+  expect(progress).toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('1 / 4 phrases complete'),
+    menu: expect.arrayContaining([{ label: 'View worksheet', event: 'worksheet' }]),
+  })
+
+  const report = await panel.render({ ...home, config: { view: 'worksheet' } }, ctx)
+  expect(report.kind).toBe('markdown')
+  if (report.kind !== 'markdown') throw new Error('Expected a worksheet')
+  expect(report.content).toContain('N0DEV NAQCC November 2026 Challenge')
+  const line = report.content.split('\n').find((value) => value.startsWith('TWOSILENTPERIODS - '))
+  expect(line?.split(' - ')[1].split(' ')).toHaveLength('TWOSILENTPERIODS'.length)
+  expect(report.content).not.toContain('REDANDGREENSECTORS - ')
+  expect(ctx.listOperations).toHaveBeenCalledOnce()
+
+  await panel.render({ ...home, reason: 'qsoLogged' }, ctx)
+  expect(ctx.listOperations).toHaveBeenCalledTimes(2)
+})
+
+it('round-trips native phrase and character selections through the placement config', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = worksheetLog()
+  await expect(panel.getPanels({}, ctx)).resolves.toEqual([
+    expect.objectContaining({ config: expect.arrayContaining(['view', 'progress']) }),
+  ])
+
+  let args = nativeHome
+  const collapsed = await panel.render(args, ctx)
+  expect(sceneControl(collapsed, 'phrase:0')).toMatchObject({
+    event: 'phrase:0',
+    label: expect.stringMatching(/collapsed/i),
+  })
+  expect(sceneControl(collapsed, 'character:9')).toMatchObject({ event: 'character:9' })
+
+  const click = async (id: string, sequence: number) => {
+    const result = await panel.onEvent?.({ ...args, event: activation(id, sequence) }, ctx)
+    args = { ...args, config: { ...args.config, ...result?.config } }
+    return result
+  }
+
+  await expect(click('phrase:0', 1)).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: 0, selectedCharacter: null } },
+  })
+  const expanded = await panel.render(args, ctx)
+  expect(sceneControl(expanded, 'phrase:0')?.label).toMatch(/expanded/i)
+  expect(sceneControl(expanded, 'phrase-detail-heading:0')).toBeDefined()
+
+  await expect(click('character:9', 2)).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: 0, selectedCharacter: '9' } },
+  })
+  const selected = await panel.render(args, ctx)
+  expect(sceneControl(selected, 'character:9')?.label).toMatch(/, selected$/i)
+  expect(sceneControl(selected, 'phrase:0')?.label).toMatch(/expanded/i)
+
+  await expect(click('phrase:1', 3)).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: 1, selectedCharacter: '9' } },
+  })
+  const switched = await panel.render(args, ctx)
+  expect(sceneControl(switched, 'phrase:0')?.label).toMatch(/collapsed/i)
+  expect(sceneControl(switched, 'phrase:1')?.label).toMatch(/expanded/i)
+
+  await expect(click('character:9', 4)).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: 1, selectedCharacter: null } },
+  })
+  await expect(click('phrase:1', 5)).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: null, selectedCharacter: null } },
+  })
+  expect(sceneControl(await panel.render(args, ctx), 'phrase:1')?.label).toMatch(/collapsed/i)
+  expect(ctx.listOperations).toHaveBeenCalledOnce()
+})
+
+it('opens the Markdown worksheet from the native scene and retains menu navigation', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = worksheetLog()
+  const progress = await panel.render(nativeHome, ctx)
+  expect(sceneControl(progress, 'worksheet')).toMatchObject({ event: 'worksheet' })
+  expect(progress.menu).toEqual(
+    expect.arrayContaining([
+      { label: 'Challenge settings', settings: true },
+      { label: 'Refresh local log', event: 'refresh' },
+      { label: 'Review log coverage', event: 'review' },
+      { label: 'View worksheet', event: 'worksheet' },
+    ]),
+  )
+
+  const worksheet = await panel.onEvent?.({ ...nativeHome, event: activation('worksheet', 1) }, ctx)
+  expect(worksheet).toEqual({ values: {}, config: { view: 'worksheet' } })
+  const worksheetArgs = { ...nativeHome, config: { ...worksheet?.config } }
+  await expect(panel.render(worksheetArgs, ctx)).resolves.toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('N0DEV NAQCC November 2026 Challenge'),
+    menu: expect.arrayContaining([{ label: 'Show progress', event: 'progress' }]),
+  })
+
+  const review = await panel.onEvent?.(
+    { ...worksheetArgs, event: activation('menu', 2, 'review') },
+    ctx,
+  )
+  expect(review).toEqual({ values: {}, config: { view: 'review' } })
+  const reviewArgs = { ...nativeHome, config: { ...review?.config } }
+  await expect(panel.render(reviewArgs, ctx)).resolves.toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('excluded by contest markings'),
+  })
+
+  const showProgress = await panel.onEvent?.(
+    { ...reviewArgs, event: activation('menu', 3, 'progress') },
+    ctx,
+  )
+  expect(showProgress).toEqual({ values: {}, config: { view: 'progress' } })
+  const progressArgs = { ...nativeHome, config: { ...showProgress?.config } }
+  await expect(panel.render(progressArgs, ctx)).resolves.toMatchObject({ kind: 'scene' })
+  expect(ctx.listOperations).toHaveBeenCalledOnce()
+
+  await expect(
+    panel.onEvent?.({ ...progressArgs, event: activation('menu', 4, 'refresh') }, ctx),
+  ).resolves.toEqual({ values: {} })
+  await panel.render(progressArgs, ctx)
+  expect(ctx.listOperations).toHaveBeenCalledTimes(2)
+})
+
+it('ignores invalid scene events and resets a stale edition selection', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = worksheetLog()
+  const args = {
+    ...nativeHome,
+    config: {
+      month: november.month,
+      progress: { month: '2026-10', expandedPhrase: 0, selectedCharacter: '2' },
+    },
+  }
+  const rendered = await panel.render(args, ctx)
+  expect(sceneControl(rendered, 'phrase:0')?.label).toMatch(/collapsed/i)
+  const events = [
+    activation('phrase:12', 1),
+    activation('character:QQ', 2),
+    activation('character:Q', 3),
+    activation('phrase:0', 4, 'worksheet'),
+    { ...activation('phrase:0', 5), phase: 'commit' } as const,
+  ]
+  for (const event of events) {
+    await expect(panel.onEvent?.({ ...args, event }, ctx)).resolves.toEqual({ values: {} })
+  }
+  await expect(
+    panel.onEvent?.({ ...args, event: activation('phrase:0', 6) }, ctx),
+  ).resolves.toEqual({
+    values: {},
+    config: { progress: { month: november.month, expandedPhrase: 0, selectedCharacter: null } },
+  })
+  for (const view of ['worksheet', 'review', 'rules']) {
+    await expect(
+      panel.onEvent?.(
+        { ...args, config: { ...args.config, view }, event: activation('phrase:0', 7) },
+        ctx,
+      ),
+    ).resolves.toEqual({ values: {} })
+  }
+})
+
+it('lists upcoming phrases without reading operations and gives unsupported builds a clear state', async () => {
+  const panel = createPanel({ operatorCall: async () => 'N0DEV' })
+  const ctx = mockLog([], {})
+  const upcoming = await panel.render({ ...home, config: { month: '2026-12' } }, ctx)
+  expect(upcoming).toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('Opens 2026-12-01 at 00:00 UTC.'),
+  })
+  expect(ctx.listOperations).not.toHaveBeenCalled()
+
+  await expect(panel.render(home, { online: false })).resolves.toMatchObject({
+    kind: 'markdown',
+    content: expect.stringContaining('Cross-operation log access is unavailable'),
+  })
+})
