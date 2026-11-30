@@ -11,7 +11,7 @@ import type {
 } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
 import { CHALLENGES, challengeCountdown } from '../src/challenges.ts'
-import { readChallengeLog } from '../src/log.ts'
+import { createChallengeHistory, readChallengeLog } from '../src/log.ts'
 import { createPanel } from '../src/panel.ts'
 
 const november = CHALLENGES[1]
@@ -199,6 +199,83 @@ it('discloses when the operation cap can hide logs', async () => {
   const report = await readChallengeLog(ctx, november, 'N0DEV')
   expect(report.coverageNotes).toEqual([expect.stringContaining('500-operation limit')])
   expect(ctx.getQsos).not.toHaveBeenCalled()
+})
+
+it('still has complete monthly coverage when the capped list reaches earlier contacts', async () => {
+  const entries = [
+    operation('current', { startAtMillisMax: workedAt }),
+    ...Array.from({ length: 499 }, (_, index) =>
+      operation(String(index), {
+        startAtMillisMin: november.start - 2,
+        startAtMillisMax: november.start - 1,
+      }),
+    ),
+  ]
+  const ctx = mockLog(entries, { current: [contact('K1ONE')] })
+  const review = await readChallengeLog(ctx, november, 'N0DEV')
+  expect(review.calls).toEqual(['K1ONE'])
+  expect(review.coverageNotes).toEqual([])
+  expect(ctx.getQsos).toHaveBeenCalledTimes(1)
+})
+
+it('excludes specific SKCC sprints while counting casual CW in the same month', async () => {
+  const review = await readChallengeLog(
+    mockLog(
+      [operation('home'), operation('asia', { refs: [{ type: 'skcc', ref: 'sksa:2026-11' }] })],
+      {
+        home: [
+          contact('K1ONE'),
+          contact('K1EUR', { refs: [{ type: 'skcc', ref: 'skse:2026-11' }] }),
+          contact('K1SSS', { refs: [{ type: 'skcc', ref: 'sss:2026-11' }] }),
+          contact('K1QSO', { refs: [{ type: 'skcc', ref: 'qso-party:2026' }] }),
+        ],
+        asia: [contact('K1ASA')],
+      },
+    ),
+    november,
+    'N0DEV',
+  )
+  expect(review.calls).toEqual(['K1ONE', 'K1SSS'])
+  expect(review.contestCount).toBe(3)
+})
+
+it('recognizes sprint participation recorded on either side of a saved or imported SKCC QSO', async () => {
+  const ctx = mockLog([operation('home')], {
+    home: [
+      contact('K1MY', { our: { skcc: { event: 'sks:2026-11' } } }),
+      contact('K1RX', { their: { call: 'K1RX', skcc: { event: 'wes:2026-11' } } }),
+      contact('K1EUR', { refs: [{ type: 'skcc', ref: '12345', event: 'skse:2026-11' }] }),
+      contact('K1AS', { refs: [{ type: 'skcc', ref: '', our: { event: 'sksa:2026-11' } }] }),
+      contact('K1GEN', { refs: [{ type: 'skcc', ref: '12346', event: 'general' }] }),
+      contact('K1SSS', { their: { call: 'K1SSS', skcc: { event: 'sss:2026-11' } } }),
+    ],
+  })
+  const review = await readChallengeLog(ctx, november, 'N0DEV')
+  expect(review.calls).toEqual(['K1GEN', 'K1SSS'])
+  expect(review.contestCount).toBe(4)
+})
+
+it('rereads the log after an edit that arrives during an older read', async () => {
+  const ctx = mockLog([operation('home')], { home: [contact('K1ONE'), contact('K1TWO')] })
+  let finishFirstRead: (contacts: Qso[]) => void = () => {
+    throw new Error('The initial read has not started')
+  }
+  ctx.getQsos.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishFirstRead = resolve
+      }),
+  )
+  const history = createChallengeHistory()
+  const first = history.read(ctx, november, 'N0DEV')
+  await vi.waitFor(() => expect(ctx.getQsos).toHaveBeenCalledTimes(1))
+
+  const refreshed = history.read(ctx, november, 'N0DEV', true)
+  expect(history.read(ctx, november, 'N0DEV', true)).toBe(refreshed)
+  finishFirstRead([contact('K1ONE')])
+  expect((await first).calls).toEqual(['K1ONE'])
+  expect((await refreshed).calls).toEqual(['K1ONE', 'K1TWO'])
+  expect(ctx.getQsos).toHaveBeenCalledTimes(2)
 })
 
 it('shows a Home panel with a pooled monthly worksheet and per-character calls', async () => {

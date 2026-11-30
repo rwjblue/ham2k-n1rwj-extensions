@@ -7,7 +7,7 @@
   "api": 25,
   "icon": "alphabetical",
   "keywords": ["naqcc", "qrp", "cw", "alphabet", "monthly challenge"],
-  "hooks": ["panel"],
+  "hooks": ["panel", "assistant"],
   "relevance": {
     "interests": ["cw"]
   },

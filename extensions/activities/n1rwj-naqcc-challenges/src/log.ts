@@ -15,6 +15,7 @@ export interface LogReview {
 
 const OPERATION_LIMIT = 500
 const OPERATIONS_PER_BATCH = 12
+const HISTORY_TTL = 60_000
 
 function record(value: JSONValue | undefined): Row {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -30,7 +31,7 @@ export function operatorIdentity(value: unknown): string {
   return call ? (parseCallsign(call).baseCall ?? call).toUpperCase() : ''
 }
 
-function number(value: JSONValue | undefined): number | undefined {
+function number(value: unknown): number | undefined {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (typeof value === 'string' && /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) {
     const parsed = Number(value)
@@ -38,17 +39,54 @@ function number(value: JSONValue | undefined): number | undefined {
   }
 }
 
-function hasContestRef(refs: JSONValue | undefined): boolean {
+export function hasRequiredPower(value: unknown): boolean {
+  const power = number(value)
+  return power !== undefined && power > 0 && power <= 5
+}
+
+function isCompetitiveSkccEdition(value: JSONValue | undefined): boolean {
+  return typeof value === 'string' && /^(wes|sks|skse|sksa|qso-party):/.test(value)
+}
+
+export function hasContestRef(refs: unknown): boolean {
   if (!Array.isArray(refs)) return false
   return refs.some((value) => {
     const ref = record(value)
-    // SKCC Companion also covers everyday contacts, so the host classifies
-    // the extension as an activity. Its WES and SKS editions are sprints.
+    // SKCC Companion covers everyday contacts and contests under the same
+    // ref type. Only the competitive editions count as contest evidence.
     return (
       ref.contest === true ||
-      (ref.type === 'skcc' && typeof ref.ref === 'string' && /^(wes|sks):/.test(ref.ref))
+      (ref.type === 'skcc' &&
+        [ref.ref, ref.event, record(ref.our).event].some(isCompetitiveSkccEdition))
     )
   })
+}
+
+export function isContestQso(qso: Row): boolean {
+  // SKCC snapshots each side's edition on save. Its ADIF hook restores
+  // those editions on the SKCC contact ref instead.
+  return (
+    hasContestRef(qso.refs) ||
+    [qso.our, qso.their].some((side) => isCompetitiveSkccEdition(record(record(side).skcc).event))
+  )
+}
+
+export function isTestCall(call: string): boolean {
+  return /(?:^|\/)(?:T|TEST)(?:$|\/)/i.test(call.trim())
+}
+
+export function operationAllowsChallengeGuidance(operation: Row): boolean {
+  return (
+    operation.assistance !== false &&
+    ![operation.operatorCall, ...String(operation.stationCall ?? '').split(',')].some(
+      (call) => typeof call === 'string' && isTestCall(call),
+    ) &&
+    !hasContestRef(operation.refs) &&
+    !(
+      Array.isArray(operation.refs) &&
+      operation.refs.some((value) => record(value).assistance === false)
+    )
+  )
 }
 
 function overlaps(op: OperationSummary, { start, end }: AlphabetChallenge): boolean {
@@ -83,7 +121,11 @@ export async function readChallengeLog(
     result.coverageNotes.push('HaLo could not list operations. Refresh the log to retry.')
     return result
   }
-  if (listed.length === OPERATION_LIMIT)
+  // HaLo orders operators' logs by their newest QSO, with creation time as
+  // the fallback for empty operations. A known tail older than this month
+  // establishes that the limit can't hide a QSO in the challenge window.
+  const oldest = listed[listed.length - 1]?.startAtMillisMax
+  if (listed.length === OPERATION_LIMIT && (oldest == null || oldest >= challenge.start))
     result.coverageNotes.push('HaLo returned its 500-operation limit. More logs may exist.')
   const relevant = listed.filter((op) => overlaps(op, challenge))
   let unavailable = 0
@@ -113,17 +155,12 @@ export async function readChallengeLog(
         const at = number(qso.startAtMillis)
         if (at === undefined || at < challenge.start || at >= challenge.end) continue
         const our = record(qso.our)
-        const power = number(qso.power ?? our.power)
-        if (power === undefined || power <= 0 || power > 5) continue
+        if (!hasRequiredPower(qso.power ?? our.power)) continue
         const recordedOperator = our.operatorCall || qso.operatorCall || our.call || op.stationCall
         if (operatorIdentity(recordedOperator) !== operator) continue
         const call = callText(record(qso.their).call)
-        if (
-          [call, callText(our.call)].some((entry) => /(?:^|\/)(?:T|TEST)(?:$|\/)/.test(entry)) ||
-          !call
-        )
-          continue
-        if (hasContestRef(op.refs) || hasContestRef(qso.refs)) {
+        if (!call || isTestCall(call) || isTestCall(callText(our.call))) continue
+        if (hasContestRef(op.refs) || isContestQso(qso)) {
           result.contestCount++
           continue
         }
@@ -136,4 +173,50 @@ export async function readChallengeLog(
       `${unavailable} matching operation(s) could not be read. Refresh the log to retry.`,
     )
   return result
+}
+
+export function createChallengeHistory() {
+  const cache = new Map<
+    string,
+    { at: number; loading: boolean; queued: boolean; reading: Promise<LogReview> }
+  >()
+
+  return {
+    read(ctx: HookContext, challenge: AlphabetChallenge, operator: string, refresh = false) {
+      const key = `${challenge.month}/${operator}`
+      const now = Date.now()
+      const previous = cache.get(key)
+      if (
+        previous &&
+        (previous.queued || (!refresh && (previous.loading || now - previous.at < HISTORY_TTL)))
+      )
+        return previous.reading
+
+      // A qsoLogged event needs a read begun after the edit. Let the old read
+      // finish before starting one refresh shared by waiting panels and hints.
+      const before = previous?.loading ? previous.reading.catch(() => undefined) : undefined
+      const next = {
+        at: now,
+        loading: true,
+        queued: !!before,
+        reading: Promise.resolve(before)
+          .then(() => {
+            next.queued = false
+            next.at = Date.now()
+            return readChallengeLog(ctx, challenge, operator)
+          })
+          .finally(() => {
+            next.loading = false
+          }),
+      }
+      cache.delete(key)
+      cache.set(key, next)
+      const oldest = cache.keys().next().value
+      if (cache.size > 8 && oldest !== undefined) cache.delete(oldest)
+      return next.reading
+    },
+    clear() {
+      cache.clear()
+    },
+  }
 }

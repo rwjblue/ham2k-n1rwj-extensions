@@ -93,16 +93,18 @@ function applyDemand(demand: PhraseDemand, available: CharacterCounts, direction
   }
 }
 
-function completePhrases(phrases: readonly ChallengePhrase[], available: CharacterCounts) {
-  const candidates = phrases
-    .map(({ characters }, index) => {
-      const counts: CharacterCounts = new Map()
-      for (const { character } of characters) {
-        counts.set(character, (counts.get(character) ?? 0) + 1)
-      }
-      return { index, length: characters.length, counts }
-    })
-    .filter((demand) => demand.length && fits(demand, available))
+function phraseDemands(phrases: readonly ChallengePhrase[]): PhraseDemand[] {
+  return phrases.map(({ characters }, index) => {
+    const counts: CharacterCounts = new Map()
+    for (const { character } of characters) {
+      counts.set(character, (counts.get(character) ?? 0) + 1)
+    }
+    return { index, length: characters.length, counts }
+  })
+}
+
+function completePhrases(demands: readonly PhraseDemand[], available: CharacterCounts) {
+  const candidates = demands.filter((demand) => demand.length && fits(demand, available))
 
   // Ordinary monthly definitions are small enough to maximize the number of
   // complete phrases exactly. Larger custom lists use shortest-first packing
@@ -137,6 +139,26 @@ function completePhrases(phrases: readonly ChallengePhrase[], available: Charact
   return new Set(best)
 }
 
+export function createCompletionPredictor(baseline: AlphabetScore) {
+  const demands = phraseDemands(baseline.phrases)
+  const covered: CharacterCounts = new Map()
+  // Every character that can be spent anywhere appears in the baseline
+  // allocations. Supply beyond total demand cannot change which phrases fit.
+  for (const phrase of baseline.phrases) {
+    for (const { character, call } of phrase.characters) {
+      if (call) covered.set(character, (covered.get(character) ?? 0) + 1)
+    }
+  }
+
+  return (additions: readonly AlphabetScore['missing'][number][]) => {
+    const available = new Map(covered)
+    for (const { character, count } of additions) {
+      available.set(character, (available.get(character) ?? 0) + count)
+    }
+    return completePhrases(demands, available)
+  }
+}
+
 export function scoreAlphabet(phrases: readonly string[], calls: readonly string[]): AlphabetScore {
   const stations = new Map<string, Station>()
   for (const call of calls) {
@@ -169,7 +191,7 @@ export function scoreAlphabet(phrases: readonly string[], calls: readonly string
     complete: false,
   }))
   const available = new Map([...supplies].map(([character, pool]) => [character, pool.length]))
-  const chosen = completePhrases(scored, available)
+  const chosen = completePhrases(phraseDemands(scored), available)
   const byPriority = [...scored.keys()].sort(
     (a, b) => Number(chosen.has(b)) - Number(chosen.has(a)),
   )

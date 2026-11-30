@@ -1,7 +1,6 @@
 // Copyright © 2026 Robert Jackson
 // SPDX-License-Identifier: MPL-2.0
 import type {
-  HookContext,
   JSONValue,
   PanelContent,
   PanelHook,
@@ -15,7 +14,7 @@ import {
   challengeCountdown,
   GENERAL_RULES,
 } from './challenges.ts'
-import { callText, type LogReview, operatorIdentity, readChallengeLog } from './log.ts'
+import { callText, createChallengeHistory, operatorIdentity } from './log.ts'
 import { createProgressScene } from './progress-scene.ts'
 import { type AlphabetScore, phraseGlyphs, scoreAlphabet } from './scoring.ts'
 
@@ -25,7 +24,6 @@ interface PanelSource {
 
 const PANEL_TITLE = 'NAQCC Monthly Challenges'
 const AUTO_MONTH = 'current'
-const HISTORY_TTL = 60_000
 
 function editionFor(args: PanelRenderArgs, now: number): AlphabetChallenge | undefined {
   const selected = args.config.month
@@ -92,30 +90,7 @@ function worksheet(
   ].join('\n\n')
 }
 
-export function createPanel(source: PanelSource): PanelHook {
-  const cache = new Map<string, { at: number; loading: boolean; reading: Promise<LogReview> }>()
-
-  function log(ctx: HookContext, challenge: AlphabetChallenge, operator: string, reason: string) {
-    const key = `${challenge.month}/${operator}`
-    const at = Date.now()
-    const previous = cache.get(key)
-    if (
-      previous &&
-      (previous.loading || (reason !== 'qsoLogged' && at - previous.at < HISTORY_TTL))
-    )
-      return previous.reading
-
-    const next = { at, loading: true, reading: readChallengeLog(ctx, challenge, operator) }
-    next.reading = next.reading.finally(() => {
-      next.loading = false
-    })
-    cache.delete(key)
-    cache.set(key, next)
-    const oldest = cache.keys().next().value
-    if (cache.size > 8 && oldest !== undefined) cache.delete(oldest)
-    return next.reading
-  }
-
+export function createPanel(source: PanelSource, history = createChallengeHistory()): PanelHook {
   return {
     async getPanels() {
       return [
@@ -192,7 +167,12 @@ export function createPanel(source: PanelSource): PanelHook {
           [settings],
         )
 
-      const review = await log(ctx, challenge, operatorIdentity(call), args.reason)
+      const review = await history.read(
+        ctx,
+        challenge,
+        operatorIdentity(call),
+        args.reason === 'qsoLogged',
+      )
       const score = scoreAlphabet(challenge.phrases, review.calls)
       const completed = score.phrases.filter((phrase) => phrase.complete).length
       const coverage = review.coverageNotes.map((note) => `> ${note}`)
@@ -269,7 +249,7 @@ export function createPanel(source: PanelSource): PanelHook {
     async onEvent(args): Promise<PanelSceneEventResult> {
       const { event } = args
       if (event.controlId === 'menu') {
-        if (event.action === 'refresh') cache.clear()
+        if (event.action === 'refresh') history.clear()
         if (['progress', 'review', 'rules', 'worksheet'].includes(event.action))
           return { values: {}, config: { view: event.action } }
         return { values: {} }

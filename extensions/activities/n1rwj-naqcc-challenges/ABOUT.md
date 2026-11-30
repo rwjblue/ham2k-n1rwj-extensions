@@ -8,6 +8,12 @@ character counts, or select a tile on the month-wide board to see which
 phrases need it. **View worksheet** gives you a copyable report for
 completed phrases.
 
+In an operation, NAQCC notes on fresh CW spots show which missing characters
+a qualifying contact could add. The best candidates appear in **Picks**.
+While logging a CW contact with transmit power set above 0 W and at most
+5 W, the FYI line previews the same contribution. These hints use the
+current UTC challenge and the active operator.
+
 Choose a month in **Challenge settings**. October through December 2026
 are bundled. Use **Review log coverage** to check for gaps and contest
 markings, and review both stations' contest participation before submitting.
