@@ -10,6 +10,7 @@ import {
   type OperationSegmentPayload,
   operationForQso,
 } from '@ham2k/extension-sdk'
+import { eventFor, sessionFor } from './events.ts'
 import { getExchange, isQualified, numberToken, ownExchange, reportFor } from './exchange.ts'
 import { KEY, memberNumber, object, type Qson, refOf, TYPE, text } from './model.ts'
 import { calculateEventReports, calculateEventScore, type EventScoreReport } from './scorer.ts'
@@ -98,9 +99,17 @@ export function ownFromAdif(fields: Record<string, string>): Qson {
 export function exchangeFromAdif(fields: Record<string, string>): Qson | undefined {
   const received = readFields(fields, false)
   if (!('number' in received) && 'skcc' in fields) received.number = fields.skcc ?? ''
-  if (!Object.keys(received).length) return undefined
-  standardEvidence(fields, false, received)
+  const hasReceived = Object.keys(received).length > 0
+  if (!hasReceived && !fields.app_n1rwj_skcc_my_event) return undefined
   const own = ownFromAdif(fields)
+  if (!hasReceived) {
+    // An explicit local contest edition is evidence even with no received exchange.
+    const session = sessionFor(own.event)
+    return session && eventFor(session.event)?.contest
+      ? { type: TYPE, ref: session.key, our: own }
+      : undefined
+  }
+  standardEvidence(fields, false, received)
   return {
     type: TYPE,
     ref: memberNumber(received.number) ?? '',
