@@ -156,7 +156,7 @@ describe('NAQCC progress board', () => {
     expect(covered?.text?.literal).toBe('A/A,\u00a0\u00a0\u00a0')
     expect(missing?.text).toMatchObject({
       literal: '\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0A',
-      color: layer(result, 'character:A-letter')?.text?.color,
+      color: '#785000',
       fontFamily: covered?.text?.fontFamily,
       fontWeight: 700,
     })
@@ -288,10 +288,20 @@ describe('NAQCC progress board', () => {
         [completeInk, paint(result, 'phrase:1-box')],
         [completeInk, paint(result, 'phrase-detail:1:T-box')],
         [selectedInk, paint(result, 'character:1-box')],
-        [neededInk, paint(result, 'character:2-box')],
-        [neededInk, paint(pending, 'phrase-detail:2:T-box')],
       ])
         expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5)
+
+      for (const [board, tile, tileInk, surrounding] of [
+        [result, 'character:2-box', neededInk, env.colors.surface],
+        [pending, 'phrase-detail:2:T-box', neededInk, env.colors.surfaceContainer],
+      ] as const) {
+        const fill = paint(board, tile)
+        const outline = paint(board, tile, 'stroke')
+        expect(contrast(tileInk, fill)).toBeGreaterThanOrEqual(7)
+        expect(contrast(outline, surrounding)).toBeGreaterThanOrEqual(3)
+        expect(contrast(outline, fill)).toBeGreaterThanOrEqual(3)
+        expect(layer(board, tile)?.svg).toContain('stroke-width="2"')
+      }
     },
   )
 
