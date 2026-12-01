@@ -1,0 +1,35 @@
+name: Refresh NAQCC challenges
+
+on:
+  schedule:
+    - cron: '17 13 1 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: naqcc-challenge-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/heads/main
+      - uses: jdx/mise-action@v5
+        with:
+          auto_update: true
+      - name: Check in changed NAQCC challenge data
+        run: mise run naqcc:check-in-challenges
+
+      - name: Dispatch Pages on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The workflow token's push won't trigger Pages. Also dispatch after a
+        # no-op refresh so rerunning can recover a failed earlier dispatch.
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=naqcc-feed-ready

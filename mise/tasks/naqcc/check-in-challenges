@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#MISE description="Refresh and push the checked-in NAQCC feed from GitHub Actions"
+#MISE hide=true
+
+set -euo pipefail
+
+feed=docs/data/naqcc/v1/challenges.json
+
+for attempt in 1 2 3; do
+  git fetch --no-tags --depth=1 origin refs/heads/main
+  git switch --detach FETCH_HEAD
+  base=$(git rev-parse HEAD)
+  mise run naqcc:refresh-challenges
+  if git diff --quiet -- "$feed"; then
+    echo 'The checked-in NAQCC feed is current.'
+    exit 0
+  fi
+
+  git -c user.name='github-actions[bot]' \
+    -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+    commit -m 'Refresh NAQCC monthly challenge feed' -- "$feed"
+  if git push origin HEAD:refs/heads/main; then
+    exit 0
+  fi
+
+  current=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+  if [[ "$current" == "$base" || "$attempt" == 3 ]]; then
+    echo '::error::Could not push the NAQCC feed update to main.'
+    exit 1
+  fi
+  echo 'main moved during refresh. Refreshing from the new committed feed.'
+done

@@ -1,7 +1,6 @@
 // Copyright © 2026 Robert Jackson
 // SPDX-License-Identifier: MPL-2.0
 import {
-  CHALLENGE_FEED_URL,
   type ChallengeEdition,
   parseChallengeFeed,
 } from '../../extensions/activities/n1rwj-naqcc-challenges/src/challenge-feed.ts'
@@ -142,23 +141,12 @@ async function sourcePage(fetchPage: FetchPage, url: string): Promise<string> {
 export async function refreshChallengeFeed(
   seed: string,
   {
-    publishedFeed,
     fetchPage = (url) =>
       fetch(url, { cache: 'no-cache', redirect: 'error', signal: AbortSignal.timeout(15_000) }),
-  }: { publishedFeed?: string; fetchPage?: FetchPage } = {},
+  }: { fetchPage?: FetchPage } = {},
 ): Promise<ChallengeFeed> {
-  const baseline = validateChallengeFeed(seed, 'The seeded feed')
+  const baseline = validateChallengeFeed(seed, 'The baseline feed')
   const editions = new Map(baseline.challenges.map((edition) => [edition.month, edition]))
-  if (publishedFeed) {
-    if (publishedFeed !== CHALLENGE_FEED_URL)
-      throw new Error(`Expected the published feed at ${CHALLENGE_FEED_URL}`)
-    const response = await fetchPage(publishedFeed)
-    if (response.status !== 404) {
-      if (!response.ok) throw new Error(`Could not read ${publishedFeed} (HTTP ${response.status})`)
-      const published = validateChallengeFeed(await response.text(), 'The published feed')
-      for (const edition of published.challenges) editions.set(edition.month, edition)
-    }
-  }
 
   const links = announcedChallenges(await sourcePage(fetchPage, NAQCC_INDEX))
   for (const link of links) {
