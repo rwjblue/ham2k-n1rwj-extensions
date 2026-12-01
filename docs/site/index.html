@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a21">
+  <meta name="description" content="Explore N1RWJ extensions for Ham2K Power Logger. Track club awards, log CW contests, see where your signal is heard, and customize your station.">
+  <title>N1RWJ Extensions for Ham2K Power Logger</title>
+  <link rel="icon" href="./assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-layout">
+      <a class="brand" href="./" aria-label="N1RWJ Extensions home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span><strong>N1RWJ</strong><small>Ham2K Extensions</small></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#extensions">Extensions</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/rwjblue/ham2k-n1rwj-extensions">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="container hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="kicker"><span></span> HAM2K POWER LOGGER</p>
+        <h1 id="title">HaLo extensions<br>by <em>N1RWJ<span>.</span></em></h1>
+        <p class="lede">Track club activities, log CW and RTTY contests, and see where your signal is heard. Add the tools that fit the way you operate.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#extensions">Explore extensions</a>
+          <a class="button button-quiet" href="#install">How to install</a>
+        </div>
+      </div>
+      <figure class="hero-figure">
+        <a href="https://catalog.ham2k.net/extensions/n1rwj-naqcc-challenges?channel=stable" class="hero-shot" aria-label="NAQCC Monthly Challenges in the Ham2K catalog">
+          <!-- Cropped from a native HaLo QA screenshot with synthetic contacts. -->
+          <img src="./assets/naqcc-board.webp" alt="The native NAQCC progress board showing two completed phrases, amber tiles for the characters still needed, and the submission button" width="1128" height="854" fetchpriority="high">
+        </a>
+        <figcaption><strong>NAQCC Monthly Challenges</strong><span>Native HaLo dashboard</span></figcaption>
+      </figure>
+    </section>
+
+    <section class="directory" id="extensions" aria-labelledby="directory-title">
+      <div class="container">
+        <div class="section-heading">
+          <h2 id="directory-title">Extension directory</h2>
+          <p>Choose an extension for details in the Ham2K catalog, or open its operator guide for setup and usage.</p>
+        </div>
+        <div class="directory-controls" hidden>
+          <fieldset class="filters">
+            <legend class="sr-only">Filter extensions by category</legend>
+            <button type="button" aria-pressed="true" data-filter="all">All extensions</button>
+            <button type="button" aria-pressed="false" data-filter="activities">Activities</button>
+            <button type="button" aria-pressed="false" data-filter="contests">Contest logging</button>
+            <button type="button" aria-pressed="false" data-filter="tools">Station tools</button>
+          </fieldset>
+          <label class="search">
+            <span class="search-icon" aria-hidden="true"></span>
+            <span class="sr-only">Search extensions</span>
+            <input type="search" placeholder="Search extensions" autocomplete="off">
+          </label>
+          <p class="sr-only" data-match-count role="status"></p>
+        </div>
+
+        <div id="extension-list">
+          <section class="extension-group" data-group="activities" aria-labelledby="activities-title">
+            <h3 id="activities-title">Activities</h3>
+            <div class="extension-grid">
+              <article class="extension-card" id="naqcc" data-extension>
+                <h4>NAQCC Monthly Challenges</h4>
+                <p>Build the monthly phrases from QRP CW contacts, see which letters and digits you still need, and prepare a submission email.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-naqcc-challenges?channel=stable">Catalog<span class="sr-only"> for NAQCC Monthly Challenges</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/activities/n1rwj-naqcc-challenges">Operator guide<span class="sr-only"> for NAQCC Monthly Challenges</span></a></div>
+              </article>
+              <article class="extension-card" id="skcc" data-extension>
+                <h4>SKCC Companion</h4>
+                <p>Look up members offline, get manual-key exchange suggestions, find member spots, and review award progress.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-skcc?channel=stable">Catalog<span class="sr-only"> for SKCC Companion</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/activities/n1rwj-skcc">Operator guide<span class="sr-only"> for SKCC Companion</span></a></div>
+              </article>
+              <article class="extension-card" id="bkg" data-extension>
+                <h4>BKG Companion</h4>
+                <p>Look up the Brass Knuckle Gang roster offline, identify members in your log, and chase Worked the Gang in HaLo.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-bkg?channel=stable">Catalog<span class="sr-only"> for BKG Companion</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/activities/n1rwj-bkg">Operator guide<span class="sr-only"> for BKG Companion</span></a></div>
+              </article>
+              <article class="extension-card" id="bigfoot" data-extension>
+                <h4>BIGFOOT Hunt</h4>
+                <p>Collect the BIGFOOT letters, follow same-mode completion, and track the separate Skunk Ape bonus.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-bigfoot?channel=stable">Catalog<span class="sr-only"> for BIGFOOT Hunt</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/activities/n1rwj-bigfoot">Operator guide<span class="sr-only"> for BIGFOOT Hunt</span></a></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="extension-group" data-group="contests" aria-labelledby="contests-title">
+            <h3 id="contests-title">Contest logging</h3>
+            <div class="extension-grid">
+              <article class="extension-card" id="cwt" data-extension>
+                <h4>CWops CWT</h4>
+                <p>The N1RWJ CWT adaptation adds exchange suggestions from Super Check History and your past CWT contacts.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-cwt?channel=stable">Catalog<span class="sr-only"> for CWops CWT</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-cwt">Operator guide<span class="sr-only"> for CWops CWT</span></a></div>
+              </article>
+              <article class="extension-card" id="mst" data-extension>
+                <h4>ICWC Medium Speed Test</h4>
+                <p>Log weekly MST sessions with outgoing serials, call-history name suggestions, scoring, and exports.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-mst?channel=stable">Catalog<span class="sr-only"> for ICWC Medium Speed Test</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-mst">Operator guide<span class="sr-only"> for ICWC Medium Speed Test</span></a></div>
+              </article>
+              <article class="extension-card" id="sst" data-extension>
+                <h4>K1USN Slow Speed Test</h4>
+                <p>Log SST with name and state, province, or DX exchange suggestions, plus scoring and exports.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-sst?channel=stable">Catalog<span class="sr-only"> for K1USN Slow Speed Test</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-sst">Operator guide<span class="sr-only"> for K1USN Slow Speed Test</span></a></div>
+              </article>
+              <article class="extension-card" id="ns" data-extension>
+                <h4>NCCC Sprint CW</h4>
+                <p>Log half-hour NS sessions with serial, name and QTH exchanges, QSY reminders, and per-band multipliers.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-ns?channel=stable">Catalog<span class="sr-only"> for NCCC Sprint CW</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-ns">Operator guide<span class="sr-only"> for NCCC Sprint CW</span></a></div>
+              </article>
+              <article class="extension-card" id="wrt" data-extension>
+                <h4>Weekly RTTY Test</h4>
+                <p>Log WRT sessions with name and QTH suggestions, scoring for callsign multipliers, and exports.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-wrt?channel=stable">Catalog<span class="sr-only"> for Weekly RTTY Test</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-wrt">Operator guide<span class="sr-only"> for Weekly RTTY Test</span></a></div>
+              </article>
+              <article class="extension-card" id="randomgram" data-extension>
+                <h4>RandomGram</h4>
+                <p>Load organizer-issued code groups, use the large exchange display, and export received groups for submission.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-randomgram?channel=stable">Catalog<span class="sr-only"> for RandomGram</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-randomgram">Operator guide<span class="sr-only"> for RandomGram</span></a></div>
+              </article>
+              <article class="extension-card" id="zombie" data-extension>
+                <h4>Zombie Shuffle</h4>
+                <p>Watch the graveyard, track per-band rebirths, and log Zombie Shuffle CW exchanges with scoring and exports.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-zombie?channel=stable">Catalog<span class="sr-only"> for Zombie Shuffle</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-zombie">Operator guide<span class="sr-only"> for Zombie Shuffle</span></a></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="extension-group" data-group="tools" aria-labelledby="tools-title">
+            <h3 id="tools-title">Station tools</h3>
+            <div class="extension-grid">
+              <article class="extension-card" id="rbn" data-extension>
+                <h4>RBN</h4>
+                <p>Find stations heard by selected Reverse Beacon Network receivers and map where your own signal is heard.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-rbn?channel=stable">Catalog<span class="sr-only"> for RBN</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/tools/n1rwj-rbn">Operator guide<span class="sr-only"> for RBN</span></a></div>
+              </article>
+              <article class="extension-card" id="psk" data-extension>
+                <h4>PSK Reporter</h4>
+                <p>See live PSK Reporter reception reports for a watched callsign on the native My Signal map.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-psk-reporter?channel=stable">Catalog<span class="sr-only"> for PSK Reporter</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/tools/n1rwj-psk-reporter">Operator guide<span class="sr-only"> for PSK Reporter</span></a></div>
+              </article>
+              <article class="extension-card" id="calendar" data-extension>
+                <h4>Contest Calendar</h4>
+                <p>Check upcoming events in UTC or local time, save contests, and open sponsor rules from an optional dashboard panel.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-contest-calendar?channel=stable">Catalog<span class="sr-only"> for Contest Calendar</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/tools/n1rwj-contest-calendar">Operator guide<span class="sr-only"> for Contest Calendar</span></a></div>
+              </article>
+              <article class="extension-card" id="cat-macros" data-extension>
+                <h4>CAT Macros</h4>
+                <p>Put saved rig commands on a dockable button panel and assign optional keyboard shortcuts.</p>
+                <div class="card-links"><a href="https://catalog.ham2k.net/extensions/n1rwj-cat-macros?channel=stable">Catalog<span class="sr-only"> for CAT Macros</span></a><a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/tools/n1rwj-cat-macros">Operator guide<span class="sr-only"> for CAT Macros</span></a></div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <div class="empty-message" hidden>
+          <p>No extensions match your search.</p>
+          <button class="button button-quiet" type="button" data-reset>Clear filters</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="container screenshots" aria-labelledby="screenshots-title">
+      <div class="section-heading">
+        <h2 id="screenshots-title">Inside HaLo</h2>
+        <p>Native views from the extension guides and catalog galleries.</p>
+      </div>
+      <div class="screenshot-grid">
+        <figure class="screenshot-tile">
+          <a href="https://catalog.ham2k.net/extensions/n1rwj-rbn?channel=stable">
+            <img src="./assets/rbn.webp" alt="Ham2K My Signal in a desktop window with a map of Reverse Beacon Network receivers" width="880" height="490" loading="lazy">
+          </a>
+          <figcaption><strong>Map your signal</strong><span>RBN · My Signal</span></figcaption>
+        </figure>
+        <figure class="screenshot-tile">
+          <a href="https://catalog.ham2k.net/extensions/n1rwj-skcc?channel=stable">
+            <img src="./assets/skcc.webp" alt="SKCC Companion preferences grouped by exchange, panel, history, offline data, and chasing" width="880" height="548" loading="lazy">
+          </a>
+          <figcaption><strong>Set up for SKCC</strong><span>SKCC Companion · Preferences</span></figcaption>
+        </figure>
+        <figure class="screenshot-tile">
+          <a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/tree/main/extensions/contests/n1rwj-mst">
+            <img src="./assets/mst.webp" alt="A test Medium Speed Test operation in Ham2K with a contact log and serial exchange fields" width="880" height="470" loading="lazy">
+          </a>
+          <figcaption><strong>Log an exchange</strong><span>Medium Speed Test · Operation</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="install-section" id="install" aria-labelledby="install-title">
+      <div class="container install-layout">
+        <div class="install-copy">
+          <h2 id="install-title">Add one to HaLo.</h2>
+          <p>Use the in-app catalog to find a version compatible with your Ham2K Power Logger.</p>
+          <div class="install-links">
+            <a class="button button-primary" href="https://catalog.ham2k.net/">Open the Ham2K catalog</a>
+            <a href="https://ham2k.com/downloads/">Download HaLo</a>
+          </div>
+        </div>
+        <div>
+          <ol class="install-steps">
+            <li><strong>Open Extensions &amp; Features.</strong><span>Find it under Settings in Ham2K Power Logger.</span></li>
+            <li><strong>Search for the extension by name.</strong><span>Select it and review HaLo’s installation prompt.</span></li>
+            <li><strong>Follow the operator guide.</strong><span>Some extensions add an activity or a panel that you place in your layout.</span></li>
+          </ol>
+          <p class="install-file">Installing from a file? <a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/releases/latest">Get the latest <code>.h2kext</code> bundles</a> and use <strong>Install from file</strong> in HaLo.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-layout">
+      <p>Made by Robert Jackson, N1RWJ.</p>
+      <nav aria-label="Project links">
+        <a href="https://github.com/rwjblue/ham2k-n1rwj-extensions">Source</a>
+        <a href="https://github.com/rwjblue/ham2k-n1rwj-extensions/issues">Issues</a>
+        <a href="https://ham2k.com/">Ham2K</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

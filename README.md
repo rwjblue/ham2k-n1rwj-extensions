@@ -4,6 +4,8 @@ Extensions for Ham2K contest logging, special-event hunting, and seeing where
 your signal is heard. Published extensions are available as ready-to-install
 `.h2kext` bundles; install only the ones you want.
 
+[Explore the N1RWJ extension showcase](https://rwjblue.github.io/ham2k-n1rwj-extensions/).
+
 | Extension | What it adds |
 | --- | --- |
 | [BKG Companion](extensions/activities/n1rwj-bkg/README.md) (`n1rwj-bkg`) | Daily offline Brass Knuckle Gang roster, member highlights, a Home/operation panel and native Worked the Gang chasing for everyone |

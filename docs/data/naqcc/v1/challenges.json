@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "challenges": [
+    {
+      "month": "2026-10",
+      "title": "The Donut Challenge",
+      "phrases": [
+        "FRIED DOUGH WITH FISH SAUCE",
+        "MUSHROOM FILLING",
+        "UNCOOKED CENTER",
+        "CAPTAIN HANSON GREGORY",
+        "WW2 DOUGHNUT DOLLIES"
+      ],
+      "source": "https://naqcc.info/challenges/challenges202610.html"
+    },
+    {
+      "month": "2026-11",
+      "title": "The Radio Room Clock Challenge",
+      "phrases": [
+        "INTERNATIONAL RADIO CONFERENCE OF 1912",
+        "TWO SILENT PERIODS",
+        "AUTOMATED DISTRESS SYSTEM",
+        "RED AND GREEN SECTORS"
+      ],
+      "source": "https://naqcc.info/challenges/challenges202611.html"
+    },
+    {
+      "month": "2026-12",
+      "title": "The Operation PLUTO Challenge",
+      "phrases": [
+        "D DAY FUEL",
+        "OPERATION PLUTO",
+        "LOUIS MOUNTBATTEN",
+        "ARTHUR HARTLEY",
+        "DUMBO AND BAMBI",
+        "DISGUISED PUMPING STATIONS"
+      ],
+      "source": "https://naqcc.info/challenges/challenges202612.html"
+    },
+    {
+      "month": "2027-01",
+      "title": "The Terracotta Army Challenge",
+      "phrases": [
+        "QIN SHIHUANGDI",
+        "8000 WARRIORS",
+        "LIFE SIZED TERRACOTTA FIGURES",
+        "STACKED COILED CLAY",
+        "EIGHTY SEVEN MASTERS"
+      ],
+      "source": "https://naqcc.info/challenges/challenges202701.html"
+    }
+  ]
+}
