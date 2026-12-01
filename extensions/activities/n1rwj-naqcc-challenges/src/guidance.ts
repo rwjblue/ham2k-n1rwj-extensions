@@ -25,6 +25,8 @@ export function createChallengeGuidance(
   const predictors = new WeakMap<LogReview, ChallengePredictor>()
   const observeFyi = createChallengeFyiObserver(source.fyi)
   const observeSpots = createChallengeSpotObserver(source.spots)
+  const pendingSpotReasons = new Set<string>()
+  let pendingLogRefresh = false
   let foreground: string | undefined
   let observation = 0
 
@@ -54,24 +56,30 @@ export function createChallengeGuidance(
       }
 
       const current = ++observation
-      const changedOperation = foreground !== uuid
+      if (foreground !== uuid) pendingSpotReasons.add('operation')
       foreground = uuid
-      const view = changedOperation ? { ...args, reasons: [...args.reasons, 'operation'] } : args
-      const refreshSpots = shouldRefreshChallengeSpots(view)
+      // A newer observation can replace the draft while Spots still needs a refresh.
+      if (shouldRefreshChallengeSpots(args)) {
+        for (const reason of args.reasons) pendingSpotReasons.add(reason)
+      }
+      if (logged) pendingLogRefresh = true
       const now = args.clock.nowMillis
       const challenge = CHALLENGES.find(({ start, end }) => now >= start && now < end)
       let predict: ChallengePredictor | undefined
       if (
         challenge &&
         operationAllowsChallengeGuidance(args.operation) &&
-        (refreshSpots || eligibleDraftCall(args))
+        (pendingSpotReasons.size > 0 || eligibleDraftCall(args))
       ) {
         const operator =
           operatorIdentity(args.operation.operatorCall) ||
           operatorIdentity(await source.operatorCall().catch(() => undefined)) ||
           operatorIdentity(args.operation.stationCall)
+        if (current !== observation) return
         if (operator) {
-          const review = await history.read(ctx, challenge, operator, logged)
+          const reading = history.read(ctx, challenge, operator, pendingLogRefresh)
+          pendingLogRefresh = false
+          const review = await reading
           if (!review.coverageNotes.length) {
             let forecast = predictors.get(review)
             if (!forecast) {
@@ -89,9 +97,13 @@ export function createChallengeGuidance(
       }
 
       if (current !== observation) return
+      const spotReasons = [...pendingSpotReasons]
+      pendingSpotReasons.clear()
       await Promise.all([
         observeFyi(args, predict),
-        refreshSpots ? observeSpots(view, ctx, predict) : undefined,
+        spotReasons.length
+          ? observeSpots({ ...args, reasons: spotReasons }, ctx, predict)
+          : undefined,
       ])
     },
   }
