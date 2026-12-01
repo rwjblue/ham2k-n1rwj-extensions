@@ -1,11 +1,20 @@
 // Copyright © 2026 Robert Jackson
 // SPDX-License-Identifier: MPL-2.0
+import { setImmediate } from 'node:timers/promises'
 import type { BoardSpot, HookContext, JSONValue, ObserveArgs } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
 import { createChallengeGuidance } from '../src/guidance.ts'
 import { createChallengeHistory } from '../src/log.ts'
 
 const now = Date.UTC(2026, 10, 12, 18)
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
 
 function fixture() {
   const front = {
@@ -37,6 +46,7 @@ function fixture() {
   const contacts: Record<string, JSONValue>[] = [{ ...qso, their: { call: 'K9TT' } }]
   const fyi = { post: vi.fn(async () => undefined), clear: vi.fn(async () => undefined) }
   const spotHost = { mark: vi.fn(async () => undefined), unmark: vi.fn(async () => undefined) }
+  const operatorCall = vi.fn(async () => 'N9SET')
   const ctx = {
     online: false,
     listOperations: vi.fn<NonNullable<HookContext['listOperations']>>(async () => [front]),
@@ -44,13 +54,7 @@ function fixture() {
     getSpots: vi.fn(async () => spots),
   }
   const assistant = createChallengeGuidance(
-    {
-      fyi,
-      spots: spotHost,
-      async operatorCall() {
-        return 'N9SET'
-      },
-    },
+    { fyi, spots: spotHost, operatorCall },
     createChallengeHistory(),
   )
   const args: ObserveArgs = {
@@ -62,7 +66,7 @@ function fixture() {
     reasons: ['open'],
     clock: { nowMillis: now, realNowMillis: now },
   }
-  return { assistant, args, contacts, ctx, fyi, qso, spotHost }
+  return { assistant, args, contacts, ctx, fyi, operatorCall, qso, spotHost }
 }
 
 it('uses the same cached monthly inventory for Spots and typed CW guidance', async () => {
@@ -94,6 +98,63 @@ it('refreshes after a qualifying QSO and takes down the newly worked candidate',
   expect(spotHost.unmark).toHaveBeenCalledWith(['cw-1'])
   expect(fyi.clear).toHaveBeenCalledWith('naqcc-draft')
 })
+
+it('finishes a post-log Spots refresh that a draft edit supersedes during the log read', async () => {
+  const { assistant, args, contacts, ctx, qso, spotHost } = fixture()
+  await assistant.observe(args, ctx)
+  expect(spotHost.mark).toHaveBeenCalledWith(['cw-1'], expect.objectContaining({ boost: 5 }))
+  contacts.push(qso)
+
+  const readStarted = deferred<void>()
+  const read = deferred<typeof contacts>()
+  ctx.getQsos.mockImplementationOnce(() => {
+    readStarted.resolve()
+    return read.promise
+  })
+  const logged = assistant.observe({ ...args, reasons: ['qsoLogged'], qsoCount: 2 }, ctx)
+  await readStarted.promise
+  const draft = assistant.observe({ ...args, reasons: ['qso'], qso: undefined, qsoCount: 2 }, ctx)
+  await setImmediate()
+  read.resolve(contacts)
+  await Promise.all([logged, draft])
+
+  expect(spotHost.unmark).toHaveBeenCalledWith(['cw-1'])
+  expect(ctx.getQsos).toHaveBeenCalledTimes(2)
+  expect(ctx.getSpots).toHaveBeenCalledTimes(2)
+})
+
+it.each(['qsoLogged', 'config'])(
+  'carries a pending %s refresh across operator lookup',
+  async (reason) => {
+    const { assistant, args, contacts, ctx, operatorCall, qso, spotHost } = fixture()
+    await assistant.observe(args, ctx)
+    spotHost.mark.mockClear()
+    if (reason === 'qsoLogged') contacts.push(qso)
+
+    const lookupStarted = deferred<void>()
+    const lookup = deferred<string>()
+    operatorCall.mockImplementationOnce(() => {
+      lookupStarted.resolve()
+      return lookup.promise
+    })
+    const older = assistant.observe(
+      { ...args, operation: { ...args.operation, operatorCall: '' }, reasons: [reason] },
+      ctx,
+    )
+    await lookupStarted.promise
+    await assistant.observe({ ...args, reasons: ['qso'], qso: undefined }, ctx)
+    lookup.resolve('N0DEV')
+    await older
+
+    if (reason === 'qsoLogged') {
+      expect(spotHost.unmark).toHaveBeenCalledWith(['cw-1'])
+      expect(ctx.getQsos).toHaveBeenCalledTimes(2)
+    } else {
+      expect(spotHost.mark).toHaveBeenCalledWith(['cw-1'], expect.objectContaining({ boost: 5 }))
+      expect(ctx.getQsos).toHaveBeenCalledTimes(1)
+    }
+  },
+)
 
 it.each<Record<string, JSONValue>>([
   { assistance: false },
