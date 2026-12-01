@@ -29,11 +29,15 @@ report in your mail app. Use **Copy submission text** in the panel menu to
 copy the text manually or open a draft that exceeds the preview's link limit.
 The menu also includes challenge rules, log coverage, and challenge settings.
 
-The panel defaults to the current UTC month. October, November, and December
-2026 are bundled so rollover and last month's reporting can be tried offline.
+The panel defaults to the current UTC month. HaLo checks for new editions
+through its **Data Files** service, and a downloaded catalog stays available
+offline on native HaLo. To check immediately, refresh **NAQCC Monthly
+Challenges** under **Settings → Accounts, Services & Data Sources → Offline
+Data**. The October through December 2026 editions also work before the first
+download. Choose an earlier or upcoming edition in **Challenge settings**.
+
 The panel updates when a QSO is saved in the open operation and checks local
-logs once per minute while visible. **Refresh local log** requests a fresh
-scan.
+logs once per minute while visible. **Refresh local log** scans the log again.
 
 ## During an operation
 
@@ -71,9 +75,8 @@ assistant and the monthly log reader with named operations.
   segment-only, or unrecognized contest QSOs may lack a marker. Review the
   worksheet against the log and account for any contests the other operator
   was working.
-- The solver maximizes the number of complete phrases for the bundled
-  challenges and preserves a callsign for each character. It reserves those
-  characters before showing partial phrase progress. The worksheet contains
+- The solver allocates characters to complete phrases before showing partial
+  progress and preserves a callsign for each character. The worksheet contains
   one line per completed phrase, including every callsign in spelling order.
   The club handles credit and certificate eligibility after submission.
 - Coverage is the local log on the device. HaLo returns at most 500 operation
@@ -83,20 +86,15 @@ assistant and the monthly log reader with named operations.
 [General rules](https://www.naqcc.info/challenges_rules.html) ·
 [QRP definition](https://naqcc.info/faqsinfo.html) ·
 [Alphabet tutorial](https://naqcc.info/challenge_tutorial.html) ·
-[October](https://naqcc.info/challenges/challenges202610.html) ·
-[November](https://naqcc.info/challenges/challenges202611.html) ·
-[December](https://naqcc.info/challenges/challenges202612.html)
+[Challenge index](https://naqcc.info/challenges.html)
 
 ## Where to take it
 
 1. **Review and corrections.** Show which operation and QSO supplied each
    character. Let the operator exclude a specific contest QSO before preparing
    the final report.
-2. **Editions.** Start with a reviewed JSON calendar for the regular alphabet
-   challenges. An offline tool could extract next month's words and verify the
-   published character total before someone reviews it. The public worksheet
-   rolls over before the UTC month ends. June Field Day needs a different
-   evaluator for ARRL/RAC sections, its own time window, and its own report.
+2. **June Field Day.** Track ARRL/RAC sections with the event's own time window
+   and report.
 3. **Host integration.** The panel owns the pooled allocation because the
    native `chasing` hook judges contacts independently and the host keeps
    one best claim per slot. A monthly native edition plus a date-bounded QSO
@@ -104,5 +102,4 @@ assistant and the monthly log reader with named operations.
    claim could represent one qualifying station in one month, leaving phrase
    assignment and the resulting worksheet with the solver.
 
-[Challenge index](https://naqcc.info/challenges.html) ·
 [June Field Day example](https://naqcc.info/challenges/challenges202606fd.html)

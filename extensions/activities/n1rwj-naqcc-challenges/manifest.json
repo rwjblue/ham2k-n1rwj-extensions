@@ -5,9 +5,10 @@
   "description": "Track NAQCC alphabet challenge progress across your HaLo operations and prepare a plain-text worksheet.",
   "category": "dashboard",
   "api": 25,
-  "icon": "alphabetical",
+  "icon": "trophy-outline",
   "keywords": ["naqcc", "qrp", "cw", "alphabet", "monthly challenge"],
-  "hooks": ["panel", "assistant"],
+  "hooks": ["panel", "assistant", "dataFile"],
+  "domains": ["rwjblue.github.io"],
   "relevance": {
     "interests": ["cw"]
   },

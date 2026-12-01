@@ -27,19 +27,31 @@ interface PanelSource {
 
 const PANEL_TITLE = 'NAQCC Monthly Challenges'
 const AUTO_MONTH = 'current'
+const SETTINGS = 'challengeSettings'
 
-function editionFor(args: PanelRenderArgs, now: number): AlphabetChallenge | undefined {
-  const selected = args.config.month
-  const month = !selected || selected === AUTO_MONTH ? utcDate(now).slice(0, 7) : selected
-  return CHALLENGES.find((challenge) => challenge.month === month)
+function panelSettings(args: PanelRenderArgs) {
+  const value = args.config[SETTINGS]
+  const saved = value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  const month = saved.month ?? args.config.month
+  // An explicitly cleared override on the new form takes precedence over an old saved one.
+  const operator = 'operator' in saved ? saved.operator : args.config.operator
+  return {
+    month: typeof month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : AUTO_MONTH,
+    operator: callText(operator),
+  }
+}
+
+function selectedMonth(args: PanelRenderArgs, now: number) {
+  const { month } = panelSettings(args)
+  return month === AUTO_MONTH ? utcDate(now).slice(0, 7) : month
 }
 
 function utcDate(at: number): string {
   return new Date(at).toISOString().slice(0, 10)
 }
 
-function markdown(content: string, menu: NonNullable<PanelContent['menu']>): PanelContent {
-  return { kind: 'markdown', content, menu }
+function escapeMarkdown(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/[\\`*_[\]<>!#]/g, '\\$&')
 }
 
 function progressState(challenge: AlphabetChallenge, saved?: JSONValue) {
@@ -65,16 +77,20 @@ function phraseMarkdown(phrase: AlphabetScore['phrases'][number]): string {
   let text = ''
   for (const { character, missing } of phraseGlyphs(phrase)) {
     if (missing !== bold) text += '**'
-    text += character
+    text += escapeMarkdown(character)
     bold = missing
   }
   return bold ? `${text}**` : text
 }
 
-export function createPanel(source: PanelSource, history = createChallengeHistory()): PanelHook {
+export function createPanel(
+  source: PanelSource,
+  history = createChallengeHistory(),
+  getChallenges: () => readonly AlphabetChallenge[] = () => CHALLENGES,
+): PanelHook {
   async function callFor(args: PanelRenderArgs) {
     return (
-      callText(args.config.operator) ||
+      panelSettings(args).operator ||
       callText(await source.operatorCall().catch(() => undefined)) ||
       callText(args.operation.operatorCall || args.operation.stationCall)
     )
@@ -88,46 +104,56 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
           title: PANEL_TITLE,
           icon: 'alphabetical',
           description: 'Monthly alphabet progress across your HaLo operations.',
-          config: ['view', 'progress'],
+          config: ['view', 'progress', SETTINGS, 'month', 'operator'],
           on: ['operation', 'qsoLogged', 'tick:60'],
-          form: [
-            {
-              type: 'field',
-              fieldType: 'select',
-              key: 'month',
-              label: 'Challenge month',
-              value: AUTO_MONTH,
-              options: [
-                { label: 'Current UTC month', value: AUTO_MONTH },
-                ...CHALLENGES.map(({ month, label }) => ({ label, value: month })),
-              ],
-            },
-            {
-              type: 'field',
-              fieldType: 'callsign',
-              key: 'operator',
-              label: 'Operator callsign override',
-            },
-          ],
         },
       ]
     },
 
     async render(args, ctx) {
       const now = args.clock?.nowMillis ?? Date.now()
-      const challenge = editionFor(args, now)
-      const settings = { label: 'Challenge settings', settings: true } as const
+      const editions = getChallenges()
+      const selection = panelSettings(args)
+      const month = selectedMonth(args, now)
+      const challenge = editions.find((edition) => edition.month === month)
+      const monthOptions = [...editions]
+        .reverse()
+        .map(({ month, label }) => ({ label, value: month }))
+      if (selection.month !== AUTO_MONTH && !challenge)
+        monthOptions.unshift({ label: `${selection.month} (unavailable)`, value: selection.month })
+      const form: NonNullable<PanelContent['form']> = {
+        key: SETTINGS,
+        title: 'Challenge settings',
+        elements: [
+          {
+            type: 'field',
+            fieldType: 'select',
+            key: 'month',
+            label: 'Challenge month',
+            value: selection.month,
+            options: [{ label: 'Current UTC month', value: AUTO_MONTH }, ...monthOptions],
+          },
+          {
+            type: 'field',
+            fieldType: 'callsign',
+            key: 'operator',
+            label: 'Operator callsign override',
+            value: selection.operator,
+          },
+        ],
+      }
+      function markdown(content: string, menu?: PanelContent['menu']): PanelContent {
+        return { kind: 'markdown', content, menu, form }
+      }
       if (!challenge)
         return markdown(
-          `## ${PANEL_TITLE}\n\nNo alphabet challenge is bundled for ${utcDate(now).slice(0, 7)}. Select a bundled month in Challenge settings.\n\n[NAQCC challenge schedule](${CHALLENGE_INDEX})`,
-          [settings],
+          `## ${PANEL_TITLE}\n\nNo alphabet challenge is available for ${month}. Check for updates in Settings → Accounts, Services & Data Sources → Offline Data, or select another month in Challenge settings.\n\n[NAQCC challenge schedule](${CHALLENGE_INDEX})`,
         )
 
-      const heading = `## ${challenge.title}\n\n${challenge.label} UTC`
+      const heading = `## ${escapeMarkdown(challenge.title)}\n\n${challenge.label} UTC`
       const rules = `[Monthly rules](${challenge.source}) · [General rules](${GENERAL_RULES})`
       if (args.config.view === 'rules')
         return markdown([heading, rules].join('\n\n'), [
-          settings,
           { label: 'Show progress', event: 'progress' },
         ])
       if (now < challenge.start)
@@ -135,10 +161,9 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
           [
             heading,
             `Opens ${utcDate(challenge.start)} at 00:00 UTC.`,
-            ...challenge.phrases,
+            ...challenge.phrases.map(escapeMarkdown),
             rules,
           ].join('\n\n'),
-          [settings],
         )
       const countdown = challengeCountdown(challenge.end, now)
       const call = await callFor(args)
@@ -150,7 +175,6 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
             'Set your operator callsign in Challenge settings to scan the log.',
             rules,
           ].join('\n\n'),
-          [settings],
         )
 
       const review = await history.read(
@@ -163,7 +187,6 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
       const completed = score.phrases.filter((phrase) => phrase.complete).length
       const coverage = review.coverageNotes.map((note) => `> ${note}`)
       const menu = [
-        settings,
         { label: 'Refresh local log', event: 'refresh' },
         { label: 'Review log coverage', event: 'review' },
         { label: 'Challenge rules', event: 'rules' },
@@ -213,7 +236,7 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
           selectedCharacter: progress.selectedCharacter,
           countdown,
         })
-        if (scene) return { kind: 'scene', scene, menu }
+        if (scene) return { kind: 'scene', scene, menu, form }
       }
 
       const missing = score.missing
@@ -262,7 +285,8 @@ export function createPanel(source: PanelSource, history = createChallengeHistor
         return { values: {} }
 
       const now = args.clock?.nowMillis ?? Date.now()
-      const challenge = editionFor(args, now)
+      const month = selectedMonth(args, now)
+      const challenge = getChallenges().find((edition) => edition.month === month)
       if (!challenge || now < challenge.start) return { values: {} }
       if (event.action === 'worksheet') {
         const call = await callFor(args)
