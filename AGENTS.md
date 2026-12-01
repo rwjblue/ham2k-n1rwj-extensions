@@ -69,6 +69,9 @@ commit-message-default: auto
   Do not inline them or silently widen the manifest compatibility ranges.
 - Add deterministic Vitest tests for substantive behavior changes. Distinguish
   unit/bundle verification from an actual Ham2K runtime test.
+- Use [maintain-halo-showcase](.agents/skills/maintain-halo-showcase/SKILL.md)
+  when operator-facing changes affect the public extension directory,
+  installation guidance, or featured screenshots.
 - Keep one synchronized release version and one authored release notes file.
   Use `mise run release:notes <tag> --create` to scaffold, then review the diff
   and run `mise run release:notes <tag>` to validate and preview. Follow
