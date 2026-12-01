@@ -26,7 +26,7 @@ it('uses the native raw cache lifecycle and derives the UTC dates from each edit
   expect(dataFile).toMatchObject({
     key: 'n1rwj-naqcc-challenges_catalog',
     fetchType: 'raw',
-    maxAgeInDays: 1,
+    maxAgeInDays: 14,
     url: CHALLENGE_FEED_URL,
   })
   expect(getChallenges()).toEqual(CHALLENGES)
