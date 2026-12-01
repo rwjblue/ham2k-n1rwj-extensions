@@ -29,12 +29,13 @@ report in your mail app. Use **Copy submission text** in the panel menu to
 copy the text manually or open a draft that exceeds the preview's link limit.
 The menu also includes challenge rules, log coverage, and challenge settings.
 
-The panel defaults to the current UTC month. HaLo checks for new editions
-through its **Data Files** service, and a downloaded catalog stays available
-offline on native HaLo. To check immediately, refresh **NAQCC Monthly
-Challenges** under **Settings → Accounts, Services & Data Sources → Offline
-Data**. The October through December 2026 editions also work before the first
-download. Choose an earlier or upcoming edition in **Challenge settings**.
+The panel defaults to the current UTC month. HaLo treats the downloaded
+catalog as fresh for 14 days and rechecks it on a later Data Files sync.
+The last downloaded catalog remains available offline on native HaLo. To
+check immediately, refresh **NAQCC Monthly Challenges** under
+**Settings → Accounts, Services & Data Sources → Offline Data**. The
+October through December 2026 editions also work before the first download.
+Choose an earlier or upcoming edition in **Challenge settings**.
 
 The panel updates when a QSO is saved in the open operation and checks local
 logs once per minute while visible. **Refresh local log** scans the log again.

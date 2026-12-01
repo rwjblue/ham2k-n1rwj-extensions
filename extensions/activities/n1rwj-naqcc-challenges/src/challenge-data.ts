@@ -36,7 +36,7 @@ export function createChallengeData(key: string, onChange: () => void = () => {}
     description: 'Monthly alphabet challenge editions, available offline after download.',
     url: CHALLENGE_FEED_URL,
     fetchType: 'raw',
-    maxAgeInDays: 1,
+    maxAgeInDays: 14,
     async rawToJSONData({ body }) {
       return parseChallengeFeed(body)
     },
