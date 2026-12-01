@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import type { AssistantHook, host } from '@ham2k/extension-sdk'
 import { createChallengeFyiObserver, eligibleDraftCall } from './assistant.ts'
-import { CHALLENGES } from './challenges.ts'
+import { type AlphabetChallenge, CHALLENGES } from './challenges.ts'
 import {
   type createChallengeHistory,
   type LogReview,
@@ -21,6 +21,7 @@ interface GuidanceSource {
 export function createChallengeGuidance(
   source: GuidanceSource,
   history: ReturnType<typeof createChallengeHistory>,
+  getChallenges: () => readonly AlphabetChallenge[] = () => CHALLENGES,
 ): AssistantHook {
   const predictors = new WeakMap<LogReview, ChallengePredictor>()
   const observeFyi = createChallengeFyiObserver(source.fyi)
@@ -28,6 +29,7 @@ export function createChallengeGuidance(
   const pendingSpotReasons = new Set<string>()
   let pendingLogRefresh = false
   let foreground: string | undefined
+  let lastEdition: AlphabetChallenge | undefined
   let observation = 0
 
   return {
@@ -64,7 +66,9 @@ export function createChallengeGuidance(
       }
       if (logged) pendingLogRefresh = true
       const now = args.clock.nowMillis
-      const challenge = CHALLENGES.find(({ start, end }) => now >= start && now < end)
+      const challenge = getChallenges().find(({ start, end }) => now >= start && now < end)
+      if (challenge !== lastEdition) pendingSpotReasons.add('operation')
+      lastEdition = challenge
       let predict: ChallengePredictor | undefined
       if (
         challenge &&
@@ -96,7 +100,7 @@ export function createChallengeGuidance(
         }
       }
 
-      if (current !== observation) return
+      if (current !== observation || (challenge && !getChallenges().includes(challenge))) return
       const spotReasons = [...pendingSpotReasons]
       pendingSpotReasons.clear()
       await Promise.all([

@@ -3,6 +3,7 @@
 import { setImmediate } from 'node:timers/promises'
 import type { BoardSpot, HookContext, JSONValue, ObserveArgs } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
+import { createChallengeData } from '../src/challenge-data.ts'
 import { createChallengeGuidance } from '../src/guidance.ts'
 import { createChallengeHistory } from '../src/log.ts'
 
@@ -53,9 +54,12 @@ function fixture() {
     getQsos: vi.fn(async () => contacts),
     getSpots: vi.fn(async () => spots),
   }
+  const history = createChallengeHistory()
+  const { dataFile, getChallenges } = createChallengeData('n1rwj-naqcc-challenges', history.clear)
   const assistant = createChallengeGuidance(
     { fyi, spots: spotHost, operatorCall },
-    createChallengeHistory(),
+    history,
+    getChallenges,
   )
   const args: ObserveArgs = {
     assistantKey: 'operating-guidance',
@@ -66,8 +70,60 @@ function fixture() {
     reasons: ['open'],
     clock: { nowMillis: now, realNowMillis: now },
   }
-  return { assistant, args, contacts, ctx, fyi, operatorCall, qso, spotHost }
+  return { assistant, args, contacts, ctx, dataFile, fyi, operatorCall, qso, spotHost }
 }
+
+it('recomputes operating guidance when a downloaded edition changes the phrases', async () => {
+  const { assistant, args, ctx, dataFile, fyi, spotHost } = fixture()
+  const edition = {
+    month: '2026-11',
+    title: 'Updated November challenge',
+    phrases: ['Y'],
+    source: 'https://naqcc.info/challenges/challenges202611.html',
+  }
+  dataFile.onLoadRawData?.({ schemaVersion: 1, challenges: [edition] })
+  await assistant.observe(args, ctx)
+  expect(spotHost.mark).toHaveBeenLastCalledWith(['cw-1'], { boost: 5, note: 'NAQCC · Y×1' })
+
+  dataFile.onLoadRawData?.({ schemaVersion: 1, challenges: [{ ...edition, phrases: ['X'] }] })
+  await assistant.observe({ ...args, reasons: ['qso'] }, ctx)
+  expect(ctx.getQsos).toHaveBeenCalledTimes(2)
+  expect(spotHost.mark).toHaveBeenLastCalledWith(['cw-1'], { boost: 5, note: 'NAQCC · X×1' })
+  expect(fyi.post).toHaveBeenLastCalledWith(
+    expect.objectContaining({ text: 'NAQCC · K1XYZ could add X×1 and complete X' }),
+  )
+})
+
+it('clears downloaded-edition Picks on the next tick if the edition is no longer available', async () => {
+  const { assistant, args, ctx, dataFile, spotHost } = fixture()
+  dataFile.onLoadRawData?.({
+    schemaVersion: 1,
+    challenges: [
+      {
+        month: '2027-01',
+        title: 'January challenge',
+        phrases: ['Y'],
+        source: 'https://naqcc.info/challenges/challenges202701.html',
+      },
+    ],
+  })
+  const january = Date.UTC(2027, 0, 5)
+  const active = { ...args, clock: { nowMillis: january, realNowMillis: january } }
+  ctx.getSpots.mockResolvedValueOnce([
+    {
+      id: 'january-cw',
+      their: { call: 'K1XYZ' },
+      mode: 'CW',
+      spot: { source: 'fixture', timeInMillis: january },
+    },
+  ])
+  await assistant.observe(active, ctx)
+  expect(spotHost.mark).toHaveBeenCalledWith(['january-cw'], { note: 'NAQCC · Y×1', boost: 5 })
+
+  await dataFile.onRemoveRawData?.()
+  await assistant.observe({ ...active, reasons: ['tick'] }, ctx)
+  expect(spotHost.unmark).toHaveBeenCalledWith(['january-cw'])
+})
 
 it('uses the same cached monthly inventory for Spots and typed CW guidance', async () => {
   const { assistant, args, ctx, fyi, qso, spotHost } = fixture()

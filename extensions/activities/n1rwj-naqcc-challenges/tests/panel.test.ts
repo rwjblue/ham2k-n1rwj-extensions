@@ -11,6 +11,7 @@ import type {
   ResultMessage,
 } from '@ham2k/extension-sdk'
 import { expect, it, vi } from 'vitest'
+import { createChallengeData } from '../src/challenge-data.ts'
 import { CHALLENGES, challengeCountdown } from '../src/challenges.ts'
 import { createChallengeHistory, readChallengeLog } from '../src/log.ts'
 import { createPanel } from '../src/panel.ts'
@@ -482,9 +483,9 @@ it('opens the native dialog without changing the progress board or its selection
   }
   const progress = await panel.render(board, ctx)
   expect(sceneControl(progress, 'worksheet')).toMatchObject({ event: 'worksheet' })
+  expect(progress.form).toMatchObject({ title: 'Challenge settings' })
   expect(progress.menu).toEqual(
     expect.arrayContaining([
-      { label: 'Challenge settings', settings: true },
       { label: 'Refresh local log', event: 'refresh' },
       { label: 'Review log coverage', event: 'review' },
       { label: 'Get submission text', event: 'worksheet' },
@@ -580,5 +581,51 @@ it('lists upcoming phrases without reading operations and gives unsupported buil
   await expect(panel.render(home, { online: false })).resolves.toMatchObject({
     kind: 'markdown',
     content: expect.stringContaining('Cross-operation log access is unavailable'),
+  })
+})
+
+it('lists downloaded months immediately and preserves existing placement settings', async () => {
+  const history = createChallengeHistory()
+  const { dataFile, getChallenges } = createChallengeData('n1rwj-naqcc-challenges', history.clear)
+  const panel = createPanel(panelSource(), history, getChallenges)
+  const legacy = { ...home, config: { month: '2026-11', operator: 'N9LEG' } }
+  const ctx = mockLog([], {})
+  const initial = await panel.render(legacy, ctx)
+  expect(initial.form).toMatchObject({
+    key: 'challengeSettings',
+    elements: [{ value: '2026-11' }, { value: 'N9LEG' }],
+  })
+  const january = {
+    month: '2027-01',
+    title: 'New Year (CW) Challenge',
+    phrases: ['A NEW YEAR'],
+    source: 'https://naqcc.info/challenges/challenges202701.html',
+  }
+  const clock = { nowMillis: Date.UTC(2027, 0, 10), realNowMillis: Date.UTC(2027, 0, 10) }
+  const selected = {
+    ...legacy,
+    config: { ...legacy.config, challengeSettings: { month: january.month, operator: '' } },
+    clock,
+  }
+  await expect(panel.render(selected, ctx)).resolves.toMatchObject({
+    content: expect.stringContaining('No alphabet challenge is available for 2027-01'),
+  })
+
+  dataFile.onLoadRawData?.({ schemaVersion: 1, challenges: [january] })
+  const hosted = await panel.render(selected, ctx)
+  expect(hosted).toMatchObject({
+    content: expect.stringContaining('0 / 1 phrases complete** · N0DEV'),
+    form: {
+      elements: [
+        {
+          value: january.month,
+          options: expect.arrayContaining([{ value: january.month, label: 'January 2027' }]),
+        },
+        { value: '' },
+      ],
+    },
+  })
+  await expect(panel.render({ ...home, clock }, ctx)).resolves.toMatchObject({
+    content: expect.stringContaining(january.title),
   })
 })

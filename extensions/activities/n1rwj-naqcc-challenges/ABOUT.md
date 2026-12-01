@@ -16,6 +16,8 @@ While logging a CW contact with transmit power set above 0 W and at most
 5 W, the FYI line previews the same contribution. These hints use the
 current UTC challenge and the active operator.
 
-Choose a month in **Challenge settings**. October through December 2026
-are bundled. Use **Review log coverage** to check for gaps and contest
-markings, and review both stations' contest participation before submitting.
+Choose a month in **Challenge settings**. HaLo checks for new editions and
+keeps downloaded editions available offline on native devices.
+October through December 2026 are available before the first download.
+Use **Review log coverage** to check for gaps and contest markings, and
+review both stations' contest participation before submitting.

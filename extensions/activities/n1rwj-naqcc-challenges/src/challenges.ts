@@ -1,20 +1,32 @@
 // Copyright © 2026 Robert Jackson
 // SPDX-License-Identifier: MPL-2.0
+import type { ChallengeEdition } from './challenge-feed.ts'
+
 export const CHALLENGE_INDEX = 'https://naqcc.info/challenges.html'
 export const GENERAL_RULES = 'https://www.naqcc.info/challenges_rules.html'
 export const CHALLENGE_REPORT_EMAIL = 'charlie.wilber@gmail.com'
 
-export interface AlphabetChallenge {
-  month: string
+export interface AlphabetChallenge extends ChallengeEdition {
   label: string
-  title: string
-  phrases: readonly string[]
-  source: string
   start: number
   end: number
   reportBy: number
 }
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
@@ -37,41 +49,45 @@ export function challengeCountdown(end: number, now: number): string {
   return `${withUnit(days, 'day')}${rest ? ` ${withUnit(rest, 'hour')}` : ''} left`
 }
 
-function alphabetChallenge(
-  year: number,
-  month: number,
-  label: string,
-  title: string,
-  phrases: readonly string[],
-): AlphabetChallenge {
-  const key = String(month).padStart(2, '0')
+export function alphabetChallenge(edition: ChallengeEdition): AlphabetChallenge {
+  const [year, month] = edition.month.split('-').map(Number)
   return {
-    month: `${year}-${key}`,
-    label: `${label} ${year}`,
-    title,
-    phrases,
-    source: `https://naqcc.info/challenges/challenges${year}${key}.html`,
+    ...edition,
+    label: `${MONTH_NAMES[month - 1]} ${year}`,
     start: Date.UTC(year, month - 1, 1),
     end: Date.UTC(year, month, 1),
     reportBy: Date.UTC(year, month, 11),
   }
 }
 
+function bundledChallenge(
+  month: string,
+  title: string,
+  phrases: readonly string[],
+): AlphabetChallenge {
+  return alphabetChallenge({
+    month,
+    title,
+    phrases,
+    source: `https://naqcc.info/challenges/challenges${month.replace('-', '')}.html`,
+  })
+}
+
 export const CHALLENGES = [
-  alphabetChallenge(2026, 10, 'October', 'The Donut Challenge', [
+  bundledChallenge('2026-10', 'The Donut Challenge', [
     'FRIED DOUGH WITH FISH SAUCE',
     'MUSHROOM FILLING',
     'UNCOOKED CENTER',
     'CAPTAIN HANSON GREGORY',
     'WW2 DOUGHNUT DOLLIES',
   ]),
-  alphabetChallenge(2026, 11, 'November', 'The Radio Room Clock Challenge', [
+  bundledChallenge('2026-11', 'The Radio Room Clock Challenge', [
     'INTERNATIONAL RADIO CONFERENCE OF 1912',
     'TWO SILENT PERIODS',
     'AUTOMATED DISTRESS SYSTEM',
     'RED AND GREEN SECTORS',
   ]),
-  alphabetChallenge(2026, 12, 'December', 'The Operation PLUTO Challenge', [
+  bundledChallenge('2026-12', 'The Operation PLUTO Challenge', [
     'D DAY FUEL',
     'OPERATION PLUTO',
     'LOUIS MOUNTBATTEN',
