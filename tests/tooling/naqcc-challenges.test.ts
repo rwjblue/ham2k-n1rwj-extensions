@@ -3,7 +3,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import seed from '../../docs/data/naqcc/v1/challenges.json'
-import { CHALLENGE_FEED_URL as PUBLISHED_FEED } from '../../extensions/activities/n1rwj-naqcc-challenges/src/challenge-feed.ts'
 import {
   announcedChallenges,
   NAQCC_INDEX,
@@ -22,12 +21,11 @@ const januaryURL = 'https://naqcc.info/challenges/challenges202701.html'
 const decemberURL = 'https://naqcc.info/challenges/challenges202612.html'
 const seedJSON = JSON.stringify(seed)
 
-function fetchFixture(published = new Response(null, { status: 404 })) {
+function fetchFixture() {
   return vi.fn(async (url: string) => {
     if (url === NAQCC_INDEX) return new Response(index)
     if (url === januaryURL) return new Response(january)
     if (url === decemberURL) return new Response(december)
-    if (url === PUBLISHED_FEED) return published
     throw new Error(`Unexpected request to ${url}`)
   })
 }
@@ -92,41 +90,34 @@ describe('NAQCC feed refresh', () => {
     expect(refreshed.challenges[3].phrases).toEqual(seed.challenges[3].phrases)
   })
 
-  it('merges extra published editions without dropping archives and retains a published title edit', async () => {
-    const previouslyPublished = {
-      schemaVersion: 1,
+  it('retains archived additions and title edits already committed to the feed', async () => {
+    const archived = {
+      month: '2026-09',
+      title: 'The Tower of London Ravens Challenge',
+      phrases: ['TOWER OF LONDON'],
+      source: 'https://naqcc.info/challenges/challenges202609.html',
+    }
+    const baseline = {
+      ...seed,
       challenges: [
-        {
-          month: '2026-09',
-          title: 'The Tower of London Ravens Challenge',
-          phrases: ['TOWER OF LONDON'],
-          source: 'https://naqcc.info/challenges/challenges202609.html',
-        },
+        archived,
         { ...seed.challenges[0], title: 'The Donut Challenge (updated title)' },
       ],
     }
-    const fetched = await refreshChallengeFeed(seedJSON, {
-      publishedFeed: PUBLISHED_FEED,
-      fetchPage: fetchFixture(Response.json(previouslyPublished)),
+    const fetched = await refreshChallengeFeed(JSON.stringify(baseline), {
+      fetchPage: fetchFixture(),
     })
-    expect(fetched.challenges.slice(0, 2)).toEqual(previouslyPublished.challenges)
-    expect(fetched.challenges.slice(2)).toEqual(seed.challenges.slice(1))
+    expect(fetched.challenges.slice(0, 2)).toEqual(baseline.challenges)
+    expect(fetched.challenges.slice(2).map(({ month }) => month)).toEqual(['2026-12', '2027-01'])
   })
 
-  it('uses the seed for a first Pages deployment and refuses other publication failures', async () => {
-    const refresh = (response: Response) =>
-      refreshChallengeFeed(seedJSON, {
-        publishedFeed: PUBLISHED_FEED,
-        fetchPage: fetchFixture(response),
-      })
-    await expect(refresh(new Response(null, { status: 404 }))).resolves.toEqual(seed)
-    await expect(refresh(new Response(null, { status: 503 }))).rejects.toThrow('HTTP 503')
-    await expect(refresh(Response.json({ schemaVersion: 2 }))).rejects.toThrow(
-      'The published feed: Invalid NAQCC challenge catalog',
+  it('refuses to refresh when an official announced page cannot be read', async () => {
+    const fixtures = fetchFixture()
+    const fetchPage = (url: string) =>
+      url === januaryURL ? Promise.resolve(new Response(null, { status: 404 })) : fixtures(url)
+    await expect(refreshChallengeFeed(seedJSON, { fetchPage })).rejects.toThrow(
+      `${januaryURL} (HTTP 404)`,
     )
-    await expect(
-      refreshChallengeFeed(seedJSON, { publishedFeed: NAQCC_INDEX, fetchPage: fetchFixture() }),
-    ).rejects.toThrow(PUBLISHED_FEED)
   })
 
   it('rejects duplicate months and a source that does not match its month', async () => {

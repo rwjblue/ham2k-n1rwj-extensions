@@ -3,47 +3,29 @@ name: Publish extension showcase and NAQCC feed
 on:
   push:
     branches: [main]
-    paths:
-      - .github/workflows/pages.yml
-      - docs/site/**
-      - docs/data/naqcc/v1/**
-      - mise/tasks/naqcc/**
-      - scripts/lib/naqcc-*.ts
-      - extensions/activities/n1rwj-naqcc-challenges/src/challenge-feed.ts
-  schedule:
-    - cron: '17 13 * * *'
+  repository_dispatch:
+    types: [naqcc-feed-ready]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    permissions:
-      contents: read
-      pages: read
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
+          # A queued deployment should serve the newest checked-in feed.
+          ref: refs/heads/main
           persist-credentials: false
-      - uses: actions/configure-pages@v5
-        id: pages
-      - uses: jdx/mise-action@v5
-        with:
-          auto_update: true
-      - name: Refresh announced NAQCC challenges
-        env:
-          PUBLISHED_FEED: ${{ steps.pages.outputs.base_url }}/data/naqcc/v1/challenges.json
-        run: >-
-          mise run naqcc:refresh-challenges
-          --published-feed "$PUBLISHED_FEED"
-          --output docs/site/data/naqcc/v1/challenges.json
+      - name: Include the checked-in NAQCC feed
+        run: install -D -m 0644 docs/data/naqcc/v1/challenges.json docs/site/data/naqcc/v1/challenges.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/site
