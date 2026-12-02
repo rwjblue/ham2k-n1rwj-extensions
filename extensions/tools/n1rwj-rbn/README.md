@@ -337,9 +337,10 @@ paths, coastlines, and boundaries on its offline map.
 Choose **Fit reporting receivers** in panel settings for a north-up map that
 fits the reports, or
 **From my station · distance rings** for a view centered on your station.
-The fitted map keeps reports near the date line together. Drag to pan, and
-pinch or scroll to zoom. Routine refreshes preserve your view. Use the map's
-reset control to frame the latest reports again.
+The fitted map keeps reports near the date line together and reframes when
+a receiver appears outside the automatic view. Drag to pan, or pinch or scroll
+to zoom. Refreshes keep the view you set until you use the map's reset control
+to frame the latest reports and resume automatic fitting.
 The map includes the selected band's located receivers across all list pages.
 Receiver positions come from RBN node grids, with registered grids as a fallback, and may differ from the actual
 skimmer location. Receivers without a valid grid remain in the list.

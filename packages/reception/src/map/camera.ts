@@ -55,14 +55,19 @@ function regionalFit(origin: MapLocation, stations: readonly MapLocation[]): Fit
   }
 }
 
+function azimuthalOffset(origin: MapLocation, station: MapLocation) {
+  const radius = distanceKm(origin, station) / (earthRadiusKm * Math.PI)
+  const bearing = bearingDegrees(origin, station) * degreesToRadians
+  return { x: radius * Math.sin(bearing), y: radius * Math.cos(bearing) }
+}
+
 function azimuthalFit(origin: MapLocation, stations: readonly MapLocation[]): Fit {
   let width = nearbyDiscSpan
   let height = nearbyDiscSpan
   for (const station of stations) {
-    const radius = distanceKm(origin, station) / (earthRadiusKm * Math.PI)
-    const bearing = bearingDegrees(origin, station) * degreesToRadians
-    width = Math.max(width, 2 * radius * Math.abs(Math.sin(bearing)))
-    height = Math.max(height, 2 * radius * Math.abs(Math.cos(bearing)))
+    const { x, y } = azimuthalOffset(origin, station)
+    width = Math.max(width, 2 * Math.abs(x))
+    height = Math.max(height, 2 * Math.abs(y))
   }
   return {
     home: { lat: origin.latitude, lon: origin.longitude },
@@ -73,14 +78,43 @@ function azimuthalFit(origin: MapLocation, stations: readonly MapLocation[]): Fi
   }
 }
 
+function worldScale(size: MapSize, fit: Fit): number {
+  // At zoom zero HaLo fits the whole world with a 2px inset on each side.
+  return Math.min((size.width - 4) / fit.worldWidth, (size.height - 4) / fit.worldHeight)
+}
+
 function fitZoom(size: MapSize, fit: Fit): number {
-  // API 25 defines zero zoom as the whole world fitted in the pane.
-  const worldScale = Math.min(size.width / fit.worldWidth, size.height / fit.worldHeight)
   const markerScale = Math.min(
     (size.width - 2 * markerPadding) / fit.width,
     (size.height - 2 * markerPadding) / fit.height,
   )
-  return Math.max(0, Math.min(8, Math.log2(markerScale / worldScale)))
+  return Math.max(0, Math.min(8, Math.log2(markerScale / worldScale(size, fit))))
+}
+
+function stationsInView(
+  size: MapSize,
+  fit: Fit,
+  zoom: number,
+  origin: MapLocation,
+  stations: readonly MapLocation[],
+  azimuthal: boolean,
+): boolean {
+  const scale = worldScale(size, fit) * 2 ** zoom
+  const halfWidth = size.width / (2 * scale)
+  const halfHeight = size.height / (2 * scale)
+  if (azimuthal) {
+    return stations.every((station) => {
+      const { x, y } = azimuthalOffset(origin, station)
+      return Math.abs(x) <= halfWidth && Math.abs(y) <= halfHeight
+    })
+  }
+  // HaLo turns the regional map around home's meridian and clamps north/south at the poles.
+  const latitudeLimit = Math.max(0, 90 - halfHeight)
+  const latitude = Math.max(-latitudeLimit, Math.min(latitudeLimit, fit.home.lat))
+  return stations.every((station) => {
+    const longitude = ((station.longitude - fit.home.lon + 540) % 360) - 180
+    return Math.abs(longitude) <= halfWidth && Math.abs(station.latitude - latitude) <= halfHeight
+  })
 }
 
 export function receptionMapCamera(
@@ -92,10 +126,16 @@ export function receptionMapCamera(
   previous?: ReceptionMapCamera,
 ): ReceptionMapCamera {
   const hasReports = stations.length > 0
-  const sameContext = previous?.context === context
-  if (sameContext && !previous.refit && (previous.moved || previous.hasReports || !hasReports)) {
+  if (previous?.context === context && !previous.refit) {
     // Keep both inputs stable when the operator is moving the host camera.
-    return previous.moved ? previous : { ...previous, zoom: fitZoom(size, previous.fit) }
+    if (previous.moved) return previous
+    const zoom = fitZoom(size, previous.fit)
+    if (
+      !hasReports ||
+      (previous.hasReports && stationsInView(size, previous.fit, zoom, origin, stations, azimuthal))
+    ) {
+      return { ...previous, zoom }
+    }
   }
   const fit = azimuthal ? azimuthalFit(origin, stations) : regionalFit(origin, stations)
   return {

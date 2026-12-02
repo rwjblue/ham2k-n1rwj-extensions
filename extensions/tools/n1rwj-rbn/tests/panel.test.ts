@@ -1,11 +1,12 @@
 import type {
+  ClusterStatus,
   JSONValue,
   PanelContent,
   PanelEnvironment,
   PanelRenderArgs,
 } from '@ham2k/extension-sdk'
 import { describe, expect, it, vi } from 'vitest'
-import type { RbnCluster } from '../src/cluster/index.ts'
+import { createRbnCluster, type RbnCluster } from '../src/cluster/index.ts'
 import { parseClusterReport } from '../src/cluster/parser.ts'
 import { liveClusterSettingKey } from '../src/cluster-settings.ts'
 import { createRbnClient } from '../src/data/client.ts'
@@ -191,6 +192,112 @@ function deferred<T>() {
 }
 
 describe('RBN native panel integration', () => {
+  it.each([
+    ['regional', 'pan'],
+    ['azimuthal', 'zoom'],
+  ] as const)(
+    'refits the %s map for an offscreen live spot and holds a manual %s until reset',
+    async (projection, gesture) => {
+      vi.useFakeTimers()
+      try {
+        vi.setSystemTime(now)
+        const status: ClusterStatus = {
+          state: 'connected',
+          node: { name: 'Test Node', host: 'test.example', port: 7300 },
+          lastSeq: 0,
+        }
+        const cluster = createRbnCluster({
+          setTimeout: (callback, delay) => Number(setTimeout(callback, delay)),
+          clearTimeout: (id) => clearTimeout(id),
+          clusterStatus: async () => status,
+          clusterSubscribe: async () => status,
+          clusterUnsubscribe: async () => status,
+          clusterLines: async () => [],
+          clusterSend: async () => ({ ok: true, lines: [] }),
+        })
+        const receivers = createReceiverData()
+        receivers.dataFile.onLoadRawData({
+          schema: 1,
+          nodes: [
+            { call: 'W3LPL', grid: 'FM19', country: 'United States' },
+            { call: 'DL1ABC', grid: 'JO40', country: 'Germany' },
+            { call: 'VK3AAA', grid: 'QF22', country: 'Australia' },
+          ],
+        })
+        const panel = createRbnPanel({
+          client: { getSnapshot: async () => snapshot },
+          settings: async () => ({}),
+          cluster,
+          enrichReports: receivers.enrichReports,
+        })
+        const online = { online: true }
+        const mapArgs = { ...args, config: { ...args.config, projection } }
+        function mapFrom(content: PanelContent) {
+          const map = sceneState(content).controls?.find(({ kind }) => kind === 'map')
+          if (!map || typeof map.zoom?.initial !== 'number') throw new Error('Expected map zoom')
+          return { control: map, zoom: map.zoom.initial }
+        }
+        let seq = 0
+        async function receive(receiver: string) {
+          await cluster.hook.onLines(
+            {
+              lines: [
+                {
+                  seq: ++seq,
+                  at: Date.now(),
+                  text: `DX de ${receiver}-#: 7034.0 K8BTU CW 20 dB 26 WPM CQ 1400Z`,
+                },
+              ],
+            },
+            online,
+          )
+          await vi.advanceTimersByTimeAsync(5_000)
+          return mapFrom(await panel.render(mapArgs, online))
+        }
+        async function commit(id: string, mapGesture: 'pan' | 'zoom' | 'reset') {
+          const action = event(panel, id, undefined, mapArgs)
+          await panel.onEvent?.(
+            { ...action, event: { ...action.event, phase: 'commit', gesture: mapGesture } },
+            online,
+          )
+          return mapFrom(await panel.render({ ...mapArgs, reason: 'event' }, online))
+        }
+
+        const initial = await panel.render({ ...mapArgs, reason: 'initial' }, online)
+        expect(initial.triggers).toEqual(['tick:5'])
+        const first = mapFrom(initial)
+        expect(first.control.markers?.map(({ id }) => id)).toEqual(['station:W1NT', 'origin'])
+        await vi.advanceTimersByTimeAsync(0)
+
+        const local = await receive('W3LPL')
+        expect(local.control.markers?.map(({ id }) => id)).toContain('station:W3LPL')
+        expect(local.control.id).toBe(first.control.id)
+        expect(local.zoom).toBe(first.zoom)
+
+        const distant = await receive('DL1ABC')
+        expect(distant.control.markers?.map(({ id }) => id)).toEqual(
+          expect.arrayContaining(['station:W1NT', 'station:W3LPL', 'station:DL1ABC']),
+        )
+        expect(distant.zoom).toBeLessThan(local.zoom)
+        expect(distant.control.id).not.toBe(local.control.id)
+        expect(mapFrom(await panel.render(mapArgs, online)).control.id).toBe(distant.control.id)
+
+        await commit(distant.control.id, gesture)
+        const held = await receive('VK3AAA')
+        expect(held.control.markers?.map(({ id }) => id)).toContain('station:VK3AAA')
+        expect(held.control.id).toBe(distant.control.id)
+        expect(held.control.home).toEqual(distant.control.home)
+        expect(held.zoom).toBe(distant.zoom)
+
+        const reset = await commit(held.control.id, 'reset')
+        expect(reset.control.id).not.toBe(held.control.id)
+        expect(reset.zoom).toBeLessThan(held.zoom)
+      } finally {
+        vi.useRealTimers()
+      }
+    },
+  )
+
   it('combines fresh live reports for the watched call with Vail without changing the saved observations', async () => {
     const vailReport = { ...snapshot.reports[0], timeMs: now - 55_000, wpm: 24 }
     const current = { ...snapshot, reports: [vailReport], lastSuccessMs: now - 45_000 }
