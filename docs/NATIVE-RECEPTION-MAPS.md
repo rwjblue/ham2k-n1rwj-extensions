@@ -12,10 +12,10 @@ or an azimuthal equidistant view with distance rings. The map includes located
 stations from every page of the filtered list. Callsigns, SNR, and reports
 without usable locations remain in the list.
 
-The panel fits early reports and preserves the operator's camera through
-routine report updates. Late reports may arrive beyond the visible area.
-HaLo shows a reset control after a pan or zoom. Reset fits the latest
-reports. Panels keep their own settings and camera state.
+The map fits the first located reports and refits when a report arrives
+outside the automatic view. After you pan or zoom, the map keeps your view
+through report updates. HaLo's reset control fits the latest reports and
+resumes automatic fitting. Panels keep their own settings and camera state.
 
 RBN's offline HTML report, Markdown, observation CSV, evidence JSON, and
 contact-context CSV export saved evidence without network access. HaLo's

@@ -90,10 +90,11 @@ or using the manual Refresh bypass. Smaller windows reuse cached reports.
   **Who hears me** and **Who I hear**, map/list layouts, band/window selection,
   projection and sorting. The default north-up view fits the reports and keeps
   reports near the date line together. The station-centered view supplies distance
-  rings. Drag to pan, and pinch or scroll to zoom. Routine report updates preserve
-  that view. Callsign and location follow the operation unless
-  overridden. SNR belongs to the receiver; reported grids are never replaced
-  with callsign-prefix guesses.
+  rings. The map reframes when a station appears outside the automatic view.
+  Drag to pan, or pinch or scroll to zoom. Report updates keep the view you
+  set until you use the map's reset control. Callsign and location follow the
+  operation unless overridden. SNR belongs to the receiver; reported grids
+  are never replaced with callsign-prefix guesses.
 - `src/transport/mqtt.ts` implements the needed MQTT 3.1.1 clean-session QoS-0
   subscriber packets. It handles fragmented/coalesced binary packets, strict
   UTF-8, CONNECT/CONNACK, SUBSCRIBE/SUBACK, UNSUBSCRIBE/UNSUBACK, PUBLISH,

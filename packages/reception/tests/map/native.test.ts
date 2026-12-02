@@ -61,13 +61,13 @@ describe('native reception map', () => {
     expect(count).toBe(3)
   })
 
-  it('fits the projected station spread in portrait and wide panes without resetting live bounds', () => {
+  it('keeps the fitted region on resize and when previously visible reports expire', () => {
     const portrait = { ...options.rectangle, width: 220, height: 550 }
     const wide = { ...options.rectangle, width: 650, height: 180 }
     const first = buildReceptionMap({ ...options, rectangle: portrait })
     const update = buildReceptionMap({
       ...options,
-      stations: [position('W1AW', 41, -73)],
+      stations: [reports[1]],
       rectangle: wide,
       previous: first.camera,
     })
@@ -76,7 +76,21 @@ describe('native reception map', () => {
     expect(update.camera.fit).toEqual(first.camera.fit)
     for (const { camera } of [first, update]) expect(camera.zoom).toBeGreaterThan(0)
     expect(update.camera.zoom).not.toBe(first.camera.zoom)
-    expect(update.control.markers?.[0].id).toBe('station:W1AW')
+    expect(update.control.markers?.[0].id).toBe('station:KH6LC')
+  })
+
+  it('checks the visible region after HaLo clamps the view at a pole', () => {
+    const origin = { latitude: 89, longitude: 0 }
+    const nearby = position('NEARBY', 88, 1)
+    const first = buildReceptionMap({ ...options, origin, stations: [nearby] })
+    const update = buildReceptionMap({
+      ...options,
+      origin,
+      stations: [nearby, position('VISIBLE', 86, 1)],
+      previous: first.camera,
+    })
+    expect(update.control.id).toBe(first.control.id)
+    expect(update.camera.zoom).toBe(first.camera.zoom)
   })
 
   it('fits first reports and filter changes while preserving a manually moved camera until reset', () => {
