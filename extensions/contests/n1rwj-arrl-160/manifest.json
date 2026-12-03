@@ -2,7 +2,7 @@
   "key": "n1rwj-arrl-160",
   "name": "N1RWJ ARRL 160-Meter Contest",
   "shortName": "ARRL 160",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "description": "ARRL 160-meter CW logging with live scoring, section hints for spots, Run and Search & Pounce keyer messages, and Cabrillo export.",
   "category": "contest",
   "icon": "radio-tower",
