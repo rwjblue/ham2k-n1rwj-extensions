@@ -1,0 +1,25 @@
+{
+  "ham2k-set": 1,
+  "kind": "cw-messages",
+  "name": "ARRL 160 CW",
+  "messages": [
+    "{% assign call = keyer.msg4 %}{% if call != blank %}CQ TEST {{ call }}{% endif %}",
+    "{% assign contest = op.refs | where: 'type', 'n1rwj-arrl-160' | first %}{% assign exchange = '' %}{% if contest.stationType == 'wve' %}{% assign exchange = contest.section | strip | upcase %}{% elsif contest.stationType == 'mobile' %}{% assign exchange = contest.region | strip %}{% endif %}{% if contest.stationType == 'dx' or exchange != blank %}{{ qso.rst | strip | default: '599' | upcase | cut }}{% if exchange != blank %} {{ exchange }}{% endif %}{% endif %}",
+    "{% assign call = keyer.msg4 %}TU{% if keyer.opStyle == 'run' and call != blank %} {{ call }} TEST{% endif %}",
+    "{% assign first_call = op.stations | first %}{{ qso.our.call | default: first_call | strip | upcase }}",
+    "{{ qso.call }}{% if qso.partial != blank %}{% unless qso.call contains '?' %}?{% endunless %}{% endif %}",
+    "{% assign exchange = keyer.msg2 %}{% if keyer.opStyle == 'run' %}{% if qso.partial != blank %}{{ keyer.msg5 }}{% elsif qso.fullCall != blank and exchange != blank %}{{ keyer.msg5 }} {{ exchange }}{% endif %}{% else %}{{ exchange }}{% endif %}",
+    "SEC?",
+    "AGN?"
+  ],
+  "labels": [
+    "CQ TEST",
+    "{{ keyer.msg2 | default: 'Set sent exchange' }}",
+    "TU",
+    "My call",
+    "Their call",
+    "{% if keyer.opStyle == 'run' %}Answer{% else %}Repeat exchange{% endif %}",
+    "Section?",
+    "Again?"
+  ]
+}
