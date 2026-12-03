@@ -1,0 +1,23 @@
+{
+  "key": "n1rwj-dx-assistant",
+  "name": "DX Assistant",
+  "version": "0.27.0",
+  "description": "Prioritize live DX spots and follow announced DXpeditions until you work them.",
+  "category": "dashboard",
+  "icon": "earth",
+  "api": 25,
+  "keywords": ["dx", "dxing", "dxpedition", "spots", "follow"],
+  "hooks": ["assistant", "dataFile", "panel"],
+  "domains": ["dxpeditions.potacat.com"],
+  "sharedDependencies": {
+    "@ham2k/lib-callsigns": "^1.0.2",
+    "@ham2k/lib-country-files": "^1.0.202605301",
+    "@ham2k/lib-dxcc-data": "^1.0.1",
+    "@ham2k/lib-format-tools": "^1.2.0",
+    "@ham2k/lib-geo-tools": "^1.1.1",
+    "@ham2k/lib-operation-data": "^1.1.3",
+    "@ham2k/lib-qson-cabrillo": "^1.2.0",
+    "i18next": "^23.16.8",
+    "liquidjs": "^10.28.0"
+  }
+}
