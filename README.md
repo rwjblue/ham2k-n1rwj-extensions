@@ -1,8 +1,8 @@
 # N1RWJ extensions for Ham2K
 
-Extensions for Ham2K contest logging, special-event hunting, and seeing where
-your signal is heard. Published extensions are available as ready-to-install
-`.h2kext` bundles; install only the ones you want.
+Extensions for Ham2K contest logging, special-event hunting, logbook uploads,
+and seeing where your signal is heard. Published extensions are available as
+ready-to-install `.h2kext` bundles; install only the ones you want.
 
 [Explore the N1RWJ extension showcase](https://rwjblue.github.io/ham2k-n1rwj-extensions/).
 
@@ -15,6 +15,7 @@ your signal is heard. Published extensions are available as ready-to-install
 | [Contest Calendar](extensions/tools/n1rwj-contest-calendar/README.md) (`n1rwj-contest-calendar`) | Optional Home panel with upcoming contests, UTC/local times, and sponsor rules from ContestClock |
 | [CAT Macros](extensions/tools/n1rwj-cat-macros/README.md) (`n1rwj-cat-macros`) | Dockable buttons for saved CAT commands with optional keyboard shortcuts |
 | [RBN](extensions/tools/n1rwj-rbn/README.md) (`n1rwj-rbn`) | Live skimmer spots and a reception map for your signal, with recent reports and history from Vail ReRBN |
+| [World Radio League](extensions/integrations/n1rwj-wrl/README.md) (`n1rwj-wrl`) | Push new contacts to a WRL logbook from Ham2K's experimental Exports panel |
 | [CWops CWT](extensions/contests/n1rwj-cwt/README.md) (`n1rwj-cwt`) | CWT sessions, exchange suggestions, scoring, and exports |
 | [ICWC MST](extensions/contests/n1rwj-mst/README.md) (`n1rwj-mst`) | MST sessions, name suggestions, outgoing serials, scoring, and exports |
 | [K1USN SST](extensions/contests/n1rwj-sst/README.md) (`n1rwj-sst`) | SST sessions, name/location suggestions, scoring, and exports |
@@ -246,9 +247,6 @@ Accounts, Services & Data Sources** to download names and QTHs for offline
 suggestions. WRT also uses previous WRT contacts and ordinary host lookups.
 
 ## Develop
-
-The [World Radio League preview](extensions/integrations/n1rwj-wrl/README.md)
-uses the experimental `EXP PUSH` transfer hook and is available as a local build.
 
 Install [mise](https://mise.jdx.dev/) and use its executable file tasks:
 

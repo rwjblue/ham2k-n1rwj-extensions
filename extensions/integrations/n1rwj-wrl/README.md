@@ -1,18 +1,20 @@
 # World Radio League for Ham2K
 
 Push new contacts from Ham2K Logger to an existing [World Radio League
-(WRL)](https://worldradioleague.com/) logbook. This is a local preview for a
-native Ham2K build that supports extension API 29 and the `EXP PUSH`
-experiment, not an extension for the original Ham2K PoLo.
+(WRL)](https://worldradioleague.com/) logbook. This requires a native
+Ham2K Logger build that supports extension API 29 or later and the
+`EXP PUSH` experiment. It does not run in the original Ham2K PoLo.
 
 ## Set up and push
 
-1. From the repository root, run `mise run pack n1rwj-wrl`. Install the
-   resulting `dist/n1rwj-wrl-*.h2kext` in Ham2K.
+1. Download `n1rwj-wrl-*.h2kext` from the [GitHub release](https://github.com/rwjblue/ham2k-n1rwj-extensions/releases/latest)
+   and select it under **Settings → Extensions & Features → Install from file**.
+   To build from source instead, run `mise run pack n1rwj-wrl`.
 2. In Ham2K's command field, run `EXP PUSH` to enable Data Transfer if it is
    not already on.
 3. In WRL, open **Integrations → Developer API** and create an API key with
-   permission to list logbooks, read contacts, and create contacts.
+   permission to list logbooks, read contacts, and create contacts. Free accounts
+   can create keys.
 4. In Ham2K, go to **Settings → Exports & Imports → World Radio League**
    and connect with the API key. Ham2K keeps it in the platform keychain.
 5. Open **Exports** for an operation (or from **Logs** or **Chasing**).

@@ -1,7 +1,7 @@
 {
   "key": "n1rwj-wrl",
   "name": "World Radio League",
-  "version": "0.28.0",
+  "version": "0.29.0",
   "description": "Push contacts from Ham2K to a World Radio League logbook.",
   "category": "integration",
   "api": 29,
