@@ -1,0 +1,22 @@
+{
+  "key": "n1rwj-wrl",
+  "name": "World Radio League",
+  "version": "0.28.0",
+  "description": "Push contacts from Ham2K to a World Radio League logbook.",
+  "category": "integration",
+  "api": 29,
+  "icon": "cloud-upload-outline",
+  "keywords": ["WRL", "logbook", "export"],
+  "hooks": ["account", "transfer"],
+  "domains": ["api.worldradioleague.com"],
+  "sharedDependencies": {
+    "@ham2k/lib-callsigns": "^1.0.2",
+    "@ham2k/lib-country-files": "^1.0.202605301",
+    "@ham2k/lib-dxcc-data": "^1.0.1",
+    "@ham2k/lib-format-tools": "^1.2.0",
+    "@ham2k/lib-geo-tools": "^1.1.1",
+    "@ham2k/lib-operation-data": "^1.1.3",
+    "i18next": "^23.16.8",
+    "liquidjs": "^10.28.0"
+  }
+}
