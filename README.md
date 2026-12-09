@@ -247,6 +247,9 @@ suggestions. WRT also uses previous WRT contacts and ordinary host lookups.
 
 ## Develop
 
+The [World Radio League preview](extensions/integrations/n1rwj-wrl/README.md)
+uses the experimental `EXP PUSH` transfer hook and is available as a local build.
+
 Install [mise](https://mise.jdx.dev/) and use its executable file tasks:
 
 ```sh
