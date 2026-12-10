@@ -39,7 +39,7 @@
     "packages/*"
   ],
   "overrides": {
-    "@ham2k/extension-tools@1.29.0": {
+    "@ham2k/extension-tools": {
       "esbuild": "$esbuild",
       "sharp": "0.35.5"
     }
